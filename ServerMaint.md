@@ -59,12 +59,12 @@ Written a few times in these pages, it bears repeating; don't run this thing in 
 
 A more complicated issue is an imbalance of the amount of memory assigned per slab, compared to where your actual data wants to go. Confusing speech for a simple algorithm:
 
- # Monitor the global 'evictions' stat. If it starts going up. (or you can skip straight to #2)
- # Monitor the 'evicted' and 'evicted_nonzero' stats inside `stats items`. 'evicted_nonzero' means the object was evicted early and did not have an infinite expiration time. This information is per-slab.
- # Read the 'total_pages' stats from `stats slabs`, and overlay those numbers with the evicted stats from above.
- # If the slabs with the most evictions line up with the slabs containing the highest number of pages, you might legitimately be out of memory.
+ * Monitor the global 'evictions' stat. If it starts going up. (or you can skip straight to #2)
+ * Monitor the `evicted` and `evicted_nonzero` stats inside `stats items`. `evicted_nonzero` means the object was evicted early and did not have an infinite expiration time. This information is per-slab.
+ * Read the `total_pages` stats from `stats slabs`, and overlay those numbers with the evicted stats from above.
+ * If the slabs with the most evictions line up with the slabs containing the highest number of pages, you might legitimately be out of memory.
    * Alternatively (and perhaps more important) you can correlate the per-slab hitrate with the number of pages.
- # If the slabs with the highest evictions do not line up with the pages very well, you need to restart memcached so it can re-allocate memory.
+ * If the slabs with the highest evictions do not line up with the pages very well, you need to restart memcached so it can re-allocate memory.
 
 Recent versions of memcached (1.4.25 and later) have well tuned automated
 features for repairing this situation without having to restart memcached. See
