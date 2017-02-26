@@ -94,7 +94,7 @@ COLD. Sometimes WARM idle time could reach weeks!
 
 Since the first releases, memcached has written an inlined buffer of the ASCII
 protocol response into items. This uses some small amount of memory in
-exchange for avoiding a sprintf one very read. In this release, a very fast
+exchange for avoiding a sprintf on every read. In this release, a very fast
 itoa library is used and the header is written into a temporary buffer.
 
 This means ASCII reads are very slightly slower, however it also means SETs
