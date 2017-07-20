@@ -53,7 +53,14 @@ While not exactly server health per-se, this is a good one to generically monito
 
 ### `stats sizes`
 
-Written a few times in these pages, it bears repeating; don't run this thing in production unless you can handle having the cache hang for up to several minutes. As of this writing this is the last command which iterates over all known cache items to run a calculation.
+With new enough versions of memcached, you can run `stats sizes enable` (or
+disable, or use the start option), and memcached will dynamically track how
+much space items take in relatively fine grained buckets.
+
+Running `stats sizes` will show how well your items align with slab classes.
+
+WARNING: If your version of memcached is old (prior to 1.4.27) this command
+can hang the cache while it scans all items. Can be very dangerous!
 
 ### Slab imbalance
 
