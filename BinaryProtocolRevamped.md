@@ -442,7 +442,7 @@ The response packet for a getk and getkq request differs from get(q) in that the
    Extra length (4)    : 0x04
    Data type    (5)    : 0x00
    Status       (6,7)  : 0x0000
-   Total body   (8-11) : 0x00000009
+   Total body   (8-11) : 0x0000000E
    Opaque       (12-15): 0x00000000
    CAS          (16-23): 0x0000000000000001
    Extras              :
@@ -741,7 +741,7 @@ The following figure shows an incr-command for key = "counter", delta = 0x01, in
    Extras              :
      delta      (24-31): 0x0000000000000001
      initial    (32-39): 0x0000000000000000
-     exipration (40-43): 0x00000e10
+     expiration (40-43): 0x00000e10
    Key                 : Textual string "counter"
    Value               : None
 
