@@ -48,9 +48,11 @@ Memcached uses chunks of memory for other functions as well. There is overhead i
 
 ### When Memory Is Reclaimed
 
-Memory for an item is not actively reclaimed. If you store an item and it expires, it sits in the LRU cache at its position until it falls to the end and is reused.
+In versions prior to 1.5.0, by default expired items are not actively
+reclaimed. If running old versions with `-o modern` start option, or post
+1.5.0, a crawler periodically scans the cache and frees expired objects.
 
-However, if you fetch an expired item, memcached will find the item, notice that it's expired, and free its memory. This gives you the common case of normal cache churn reusing its own memory.
+Also, if you fetch an expired item, memcached will find the item, notice that it's expired, and free its memory. This gives you the common case of normal cache churn reusing its own memory.
 
 Items can also be evicted to make way for new items that need to be stored, or expired items are discovered and their memory reused.
 
