@@ -82,7 +82,7 @@ git clone git://github.com/memcached/memcached.git
 
 We are actively developing against the 1.4 tree.
 
-The 1.4 tree is the "master" branch".
+The 1.4 tree is the "master" branch.
 
 ## Developer repos:
 
