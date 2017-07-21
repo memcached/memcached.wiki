@@ -69,7 +69,7 @@ of the adjusted slab page algorithm. Help from the community greatly reduces
 the time it takes for me to find bugs and gain confidence in features.
 
 Another great thanks to https://www.packet.net/ - Their donation of test
-hardware has been invaludable while I run endless burn-in tests on various
+hardware has been invaluable while I run endless burn-in tests on various
 features. It's crazy the weird bugs you find while shoveling tens of millions
 of qps at a single instance while moving memory around randomly!
 
