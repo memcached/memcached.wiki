@@ -17,7 +17,6 @@ reductions in memory requirements. Please report any regressions.
 
 ### Fixes
 
-  * flip defaults and add long options
   * fix for musl libc: avoid huge stack allocation
 
 ### New Features
