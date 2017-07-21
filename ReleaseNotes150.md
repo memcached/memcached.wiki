@@ -30,7 +30,7 @@ vastly expanded memory.
 Recently the cost ratio of memory to CPU has started to shift a bit. For a few
 years memory prices will likely be inflated (though this always comes in
 cycles). I've managed to keep memcached's performance and thread scalability
-very high, Now it makes use of some extra CPU in background threads in order
+very high. Now it makes use of some extra CPU in background threads in order
 to reduce memory usage. You may find you need half as much RAM to get the same
 hit ratio, or it could be the same as what you have now.
 
