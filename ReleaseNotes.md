@@ -1,4 +1,5 @@
 ### Releases
+ * [[ReleaseNotes152]] 1.5.2 (2017-9-30)
  * [[ReleaseNotes151]] 1.5.1 (2017-8-24)
  * [[ReleaseNotes150]] 1.5.0 (2017-7-21)
  * [[ReleaseNotes1439]] 1.4.39 (2017-7-4)
