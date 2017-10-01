@@ -509,7 +509,7 @@ The following figure shows an add-command for with key = "Hello", value = "World
        +---------------+---------------+---------------+---------------+
      24| 0xde          | 0xad          | 0xbe          | 0xef          |
        +---------------+---------------+---------------+---------------+
-     28| 0x00          | 0x00          | 0x0e          | 0x10          |
+     28| 0x00          | 0x00          | 0x1c          | 0x20          |
        +---------------+---------------+---------------+---------------+
      32| 0x48 ('H')    | 0x65 ('e')    | 0x6c ('l')    | 0x6c ('l')    |
        +---------------+---------------+---------------+---------------+
@@ -533,7 +533,7 @@ The following figure shows an add-command for with key = "Hello", value = "World
    CAS          (16-23): 0x0000000000000000
    Extras              :
      Flags      (24-27): 0xdeadbeef
-     Expiry     (28-31): 0x00000e10
+     Expiry     (28-31): 0x00001c20
    Key          (32-36): The textual string "Hello"
    Value        (37-41): The textual string "World"
 
@@ -720,7 +720,7 @@ The following figure shows an incr-command for key = "counter", delta = 0x01, in
        +---------------+---------------+---------------+---------------+
      36| 0x00          | 0x00          | 0x00          | 0x00          |
        +---------------+---------------+---------------+---------------+
-     40| 0x00          | 0x00          | 0x0e          | 0x10          |
+     40| 0x00          | 0x00          | 0x1c          | 0x20          |
        +---------------+---------------+---------------+---------------+
      44| 0x63 ('c')    | 0x6f ('o')    | 0x75 ('u')    | 0x6e ('n')    |
        +---------------+---------------+---------------+---------------+
@@ -741,7 +741,7 @@ The following figure shows an incr-command for key = "counter", delta = 0x01, in
    Extras              :
      delta      (24-31): 0x0000000000000001
      initial    (32-39): 0x0000000000000000
-     expiration (40-43): 0x00000e10
+     expiration (40-43): 0x00001c20
    Key                 : Textual string "counter"
    Value               : None
 
@@ -889,7 +889,7 @@ To flush the cache (delete all items) in two hours, the set the following values
        +---------------+---------------+---------------+---------------+
      20| 0x00          | 0x00          | 0x00          | 0x00          |
        +---------------+---------------+---------------+---------------+
-     24| 0x00          | 0x00          | 0x0e          | 0x10          |
+     24| 0x00          | 0x00          | 0x1c          | 0x20          |
        +---------------+---------------+---------------+---------------+
        Total 28 bytes (24 byte header, 4 byte body)
 
@@ -904,7 +904,7 @@ To flush the cache (delete all items) in two hours, the set the following values
    Opaque       (12-15): 0x00000000
    CAS          (16-23): 0x0000000000000000
    Extras              :
-      Expiry    (24-27): 0x000e10
+      Expiry    (24-27): 0x001c20
    Key                 : None
    Value               : None
 
