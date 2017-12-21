@@ -25,6 +25,7 @@ Your friendly neighborhood memory cache daemon.
 
  * [[Configuring a Server|ConfiguringServer]]
  * [[Configuring a Client|ConfiguringClient]]
+ * [[External flash storage|Extstore]]
 
 ### Usage
 
