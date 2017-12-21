@@ -1,3 +1,59 @@
 ## External storage shim
 
-This is being filled out over a couple days, sorry :)
+Comprehensive documentation will be filled out over a couple days. If confused, come back in a bit :)
+
+---
+
+Feature for extending memcached's memory space onto flash (or similar) storage.
+
+See doc/storage.txt for API and some implementation details.
+See `memcached -h` for start arguments.
+Run `./configure --enable-extstore` to compile the feature in.
+
+Primary features:
+ - very high speed. minimal CPU overhead.
+ - writes are buffered and flushed sequentially. very good for improving read workload on most devices.
+ - keys and headers are left in memory, while data is written to disk. (see below)
+ - page compaction for reducing fragmentation over time.
+ - multikey reads can be batched to reduce latency from multiple swaps to IO threads.
+ - simple. uses a basic thread pool for IO's, suspends/resumes connections.
+ - does not block if items are being SET faster than they can be flushed to flash. objects are instead evicted from tail of memory to make space. (reliable, predictable speed)
+ - live control of what gets flushed to flash, ie: "objects >= 1024 bytes which are 3600s idle"
+
+Tradeoffs:
+ - All data is tracked in memory. A restart of memcached effectively empties flash.
+ - Objects leave a small part in memory + the original key. This means very small objects don't get any benefit from being flushed.
+ - UDP is not be supported for objects flushed to disk.
+ - Not a levelled (or any kind of sophisticated) database. It wants to be fast and forget things, rather than efficiently use 100% of disk space. Expect 80-90% best case.
+
+## Very high level detail
+
+A single file is split into N logical pages of Y size (64M default). Write buffers (8M+) are used to store objects later flushed into pages.
+
+IO threads are used to asynchronously flush write buffers and read items back.
+
+Items are left in the hash table along with their keys, with small (24 byte as of this writing) headers detailing where data lives in flash.
+
+The storage engine recycles pages by changing their version number. Item headers remember both the page ID and version number at the time the object was flushed. An attempted read with the wrong version will result in a miss.
+
+The system is most useful if you have a breakdown of different item sizes: pools with a mix of small and large, or if you can break off a small pool of machines with flash devices to store much larger items. Freeing up more memory on your small item pools can dramatically improve hitrates, or simply reduce costs overall.
+
+## Performance
+
+This is designed for maximum performance. It unifies into the existing hash table data structure in order to avoid burning CPU from shifting items into a secondary system. This also greatly reduces the IOPS required to maintain data.
+
+IE: Rewriting an object does not touch flash. It simply "forgets" the position of the previous item on disk and informs the engine that particular page has fewer bytes stored. The same exists for deletes.
+
+Recycling pages also does not require writing to them.
+
+Compaction however does require rewriting pages. More details of that is in doc/storage.txt
+
+## How do I use it?
+
+`-o ext_path=/data/file,ext_page_count=100` this is enough to get you started. See `memcached --help` for other options. This wiki will update with more details on what the options do, but most users should be able to use a minimal subset of options. If you have a very high performance setup, feel free to reach out and we can walk you through a configuration.
+
+The above creates an external cache of 6.4 gigabytes (100 * 64 meg page size default). Due to how the shim works, you wil not be able to actually store 6.4 gigs due to fragmentation over time. Background jobs will attempt to keep fragmentation in check.
+
+## How safe is this really?
+
+I test pretty aggressively while developing features. The general stability of memcached should attest to a high quality. This feature is still in an experimental tages, but has had a good amount of baking time for the operations it does support. Keep in mind that many features are disabled for items sent to disk (incr/decr/append/prepend)
