@@ -37,7 +37,7 @@ A short summary:
  * `-o ext_path=/mnt/somefile,ext_page_count=100`
 
 Will start memcached with external storage in /mnt/somefile, with a page size
-of 64 megabytes by default, and up to 1000 pages of storage, which is 6.4
+of 64 megabytes by default, and up to 100 pages of storage, which is 6.4
 gigabytes. See `./memcached --help` for some other options, and the page above
 for tuning detail.
 
