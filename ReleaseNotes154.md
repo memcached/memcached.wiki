@@ -29,7 +29,7 @@ Without compiling in extstore, almost no new changes since 1.5.3.
 extstore, a cleverly named external storage shim, is an addon for using flash
 drives to expand cache storage.
 
-For more detail, see the [[Extstore] page. If this page is low on details,
+For more detail, see the [[Extstore]] page. If this page is low on details,
 check back as it will be periodically updated.
 
 A short summary:
