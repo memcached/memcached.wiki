@@ -4,6 +4,8 @@ Comprehensive documentation will be filled out over a couple days. If confused, 
 
 ---
 
+Requires memcached 1.5.4 or higher.
+
 Feature for extending memcached's memory space onto flash (or similar) storage.
 
 See doc/storage.txt for API and some implementation details.
