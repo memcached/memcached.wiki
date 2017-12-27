@@ -69,7 +69,142 @@ See below for a full description of tuning options.
 
 # Tuning guide
 
-`TODO`: Some notes are in the "Rough notes" section below.
+Before tuning, you should have a good grasp of your operating system, how to
+monitor latency, disk utilization, CPU utilization, etc. You should have a
+graphing system setup to monitor trends over time, including memcached
+statistics. You should be able to monitor your hit ratio, and graph various
+`extstore_` stats via the `stats` command.
+
+### Why tune?
+
+If you have a high capacity system (hundreds of gigs to terabytes) of storage,
+pushing hundreds of megabits to gigabits of transit per server, you may see
+poor latency or poor hit rate. You may also see excessive writes to disk,
+which can age or burn out the device. Most server-quality flash devices are
+rated to be overwritten only 1-5+ times per day.
+
+A lasting benefit of memcached is that you can overwrite anything in memory
+all day and never break anything. This storage system is a first shot into
+that world, so keep these tradeoffs in mind.
+
+### Primary tradeoffs
+
+Items are flushed to flash storage from the tail of the LRU's, which are
+typically the least active items. The key and item structure (timestamps,
+flags, etc) plus 12 bytes for the flash location are kept in RAM. These are
+stored the same as normal items.
+
+This means an item in slab class 50 using a hundred kilobytes of storage would
+be flushed and reappear anywhere in slab class 1-6, depending on how long the
+key was.
+
+If your values are only 60 bytes, you won't be saving much RAM (if any!).
+
+Items are first written to a "write buffer", which then gets flushed to a
+page. Once a page is full, it's capped and another one is then used.
+
+Since items are pulled from the LRU tail, you are naturally less likely to hit
+the flash to retrieve them again later.
+
+If you're writing new data to memcached faster than it can flush to flash, it
+will *evict* from the LRU tail rather than wait for the flash storage to
+flush. This is to prevent many failure scenarios as flash drives are prone to
+momentary hangs.
+
+### What to watch for
+
+- `evictions` can mean you're out of RAM or you're writing too fast and extstore
+  cannot keep up.
+
+- very low `age` (via `stats items`) in higher slab classes, may mean too much
+  memory is in use for small items. You can use less flash storage, shorten
+keys, or add RAM to the server.
+
+- too much writing to disk. disk latency spikes. disk hangs. there aren't any
+  internal measurements of disk latency as of this writing.
+
+- too much writing can be alleviated by adding more RAM and tuning compaction
+  settings as per below. Recently set objects are the most likely to be
+re-written or deleted, so the longer they can be kept in RAM the less writing
+you end up doing on flash.
+
+### Page buckets
+
+Storage "pages" are split into different "buckets", which allows extstore to
+colocate items on some pages. Currently there are buckets for:
+
+- Default, all non-special items end up here.
+
+- Large items (> 512k, or larger if the item size max is increased).
+
+- Compacted items (rewritten items are stored together to reduce fragmentation)
+
+- "low" ttl items. This bucket isn't used by default. Pages used by the low
+  bucket are ignored by compaction, which can reduce writes to disk. By
+storing these separately from objects with a longer TTL, fragmentation can be
+reduced significantly.
+
+### Tuning options
+
+(see --help or `stats settings` for the latest defaults. Version 1.5.4 may not
+contain all defaults in these outputs yet.
+
+- `ext_page_size` defaults to 64M. This shouldn't need to change unless you
+  are storing very large values (multiple megabytes).
+
+- `ext_wbuf_size` defaults to 8M. One write buffer is needed per bucket, By
+  default 32 megabytes of memory are reserved for write buffers. This cannot
+be larger than the page size. Larger write buffers can help with write rate
+performance.
+
+- `ext_threads` defaults to 1. If you have a high read latency but the drive
+  is idle, you can increase this number. Stick to low values; no more than 8
+threads.
+
+- `ext_item_size` defaults to 512. Items larger than this value are candidates
+  for being flushed. You can lower this value if you want to save a little
+extra RAM and your keys are short. You can also raise this value if you only
+wish to flush very large objects, which is often a good place to start.
+
+- `ext_low_ttl` TTL's lower than this value will be colocated on disk. Off by
+  default. Useful if you have a mix of high and low TTL's being used.
+Extstore has to compact or outright evict pages once flash is full. Mixing
+high and low TTL objects in a page will mean a page gets partially empty after
+some amount of time.
+
+For example, if you only store objects with TTL's of 86400 (about a day) or
+2400s. If you set `ext_low_ttl` to 2400 or higher, all of the latter objects
+will get stuck together. Once all of those objets have expired, the page they
+were in is reclaimed entirely. This avoids holes and compaction necessary if
+placed alongside the longer TTL'ed objects.
+
+This option may change in the future; even more buckets may be useful.
+
+- `ext_max_frag` A compaction tuning flag. If there are few free pages
+  remaining, pages which are at least this empty will be rewritten to reclaim
+space. IE: `ext_max_frag=0.5` will rewrite pages which are at least half
+empty. If no pages are half empty, the oldest page will be evicted.
+
+- `ext_drop_unread` A compaction tuning flag. If enabled, and no pages match
+  the `ext_max_frag` filter, a compaction will be done anyway. However, only
+items which are new or frequently accessed (ie; not in the COLD LRU) will be
+rewritten. This can cause more writing than simply evicting, but will keep
+active items around and raise hit ratio.
+
+- `ext_compact_under` A compaction tuning setting. If fewer than this amount
+  of pages are free, check the `ext_max_frag` filter and start compacting.
+Defaults to 1/4th of the pages.
+
+- `ext_drop_under` A compaction tuning setting. If `ext_drop_unread` is
+  enabled, and fewer than this many pages are free, compact and drop COLD
+data. This defaults to the same value as `ext_compact_under`.
+
+- `ext_recache_rate` If an item stored on flash has been accessed more than
+  once in the last minute, it has a one in N chance of being recached into RAM
+and removed from flash. Defaults to 2000. It's good to keep this value high;
+recaches into RAM cause fragmentation on disk, and it's rare for objects in
+flash to become frequently accessed. If they do, they will eventually be
+recached.
 
 ---
 
@@ -77,6 +212,10 @@ See below for a full description of tuning options.
 
 `TODO`: See the rough notes below for technical notes from the original pull
 request.
+
+# Future plans
+
+`TODO`: Some info in the rough notes below, as well as doc/storage.txt.
 
 # Rough notes
 
