@@ -1,7 +1,7 @@
 ## Contents
 
-    - [External storage shim](#external-storage-shim)
-    - [Quick Start](#quick-start)
+- [External storage shim](#external-storage-shim)
+- [Quick Start](#quick-start)
 - [Tuning guide](#tuning-guide)
 - [Technical breakdown](#technical-breakdown)
 - [Rough notes](#rough-notes)
