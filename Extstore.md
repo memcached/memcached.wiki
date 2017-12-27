@@ -4,9 +4,70 @@ Comprehensive documentation will be filled out over a couple days. If confused, 
 
 ---
 
-Requires memcached 1.5.4 or higher.
+Requires memcached 1.5.4 or higher. Requires `./configure --enable-extstore`
+during build time.
 
 Feature for extending memcached's memory space onto flash (or similar) storage.
+
+## Quick Start
+
+Extstore is an addition to memcached which leaves the hash table and keys in
+memory, but moves values to external storage (usually flash).
+
+### When to use this?
+
+If you only have one or two memcached instances, you probably don't need this.
+
+If stored values are much larger than keys and your hit rate would improve
+if you stored data for longer. You may save on cost (RAM can be expensive in
+"the cloud") if you have network capacity so spare, or you could improve hit
+ratio by storing more data (thus reducing backend cost).
+
+There are useful tools (found via google) for analyzing memcached's stats
+output, but you can also simply telnet in and run `stats` and `stats slabs`
+and read the output. If you slab classes with large `chunk_size` values also
+have a relatively high number of  `total_pages`, and you see evictions, you
+can give this a try.
+
+You should also have flash storage. This will not work with rotational media.
+
+### How to use it?
+
+Grab the latest memcached.
+
+Build with: `./configure --enable-extstore && make && make test && sudo make install`
+
+Use your normal startup options (-m -c, etc), and add:
+
+`-o ext_path=/path/to/a/datafile,ext_page_count=100`
+
+Pages have a default size of 64 megabytes, so set this by how much disk
+storage you wish to use.
+
+### How to tune it?
+
+Unless your servers are very busy, shouldn't do any further tuning. Try to monitor
+the output of `stats` and how much is being written to disk.
+
+If you write too much to memcached, you may write too much to flash, which can
+burn out the drive or cause too much latency!
+
+See below for a full description of tuning options.
+
+---
+
+# Tuning guide
+
+`TODO`: Some notes are in the "Rough notes" section below.
+
+---
+
+# Technical breakdown
+
+`TODO`: See the rough notes below for technical notes from the original pull
+request.
+
+# Rough notes
 
 See doc/storage.txt for API and some implementation details.
 See `memcached -h` for start arguments.
