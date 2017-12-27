@@ -1,4 +1,4 @@
-## Contents
+## External storage shim
 
 - [Quick Start](#quick-start)
 - [Tuning guide](#tuning-guide)
@@ -10,8 +10,6 @@
     - [How safe is this really?](#how-safe-is-this-really)
 
 <!-- end toc -->
-
-## External storage shim
 
 Comprehensive documentation will be filled out over a couple days. If confused, come back in a bit :)
 
