@@ -32,10 +32,9 @@ If you only have one or two memcached instances, you probably don't need this.
 
 If stored values are much larger than keys and your hit rate would improve
 if you stored data for longer. You may save on cost (RAM can be expensive in
-"the cloud") if you have network capacity so spare, or you could improve hit
-ratio by storing more data (thus reducing backend cost).
+"the cloud") if you have network capacity so spare.
 
-There are useful tools (found via google) for analyzing memcached's stats
+There are useful tools online for analyzing memcached's stats
 output, but you can also simply telnet in and run `stats` and `stats slabs`
 and read the output. If you slab classes with large `chunk_size` values also
 have a relatively high number of  `total_pages`, and you see evictions, you
@@ -225,6 +224,19 @@ and removed from flash. Defaults to 2000. It's good to keep this value high;
 recaches into RAM cause fragmentation on disk, and it's rare for objects in
 flash to become frequently accessed. If they do, they will eventually be
 recached.
+
+### Runtime tunables
+
+Many of the values above can be adjusted at runtime. Allowing realtime
+experiments.
+
+Via a socket to memcached: `extstore [command] [optional value]`. As of this
+writing, commands are:
+
+`item_size item_age low_ttl recache_rate compact_under drop_under max_frag
+drop_unread`
+
+The effects are the same as documented above.
 
 ---
 
