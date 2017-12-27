@@ -3,6 +3,7 @@
 - [Quick Start](#quick-start)
 - [Tuning guide](#tuning-guide)
 - [Technical breakdown](#technical-breakdown)
+- [Future plans](#future-plans)
 - [Rough notes](#rough-notes)
     - [Very high level detail](#very-high-level-detail)
     - [Performance](#performance)
