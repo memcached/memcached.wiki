@@ -227,8 +227,7 @@ recached.
 
 ### Runtime tunables
 
-Many of the values above can be adjusted at runtime. Allowing realtime
-experiments.
+Many of the values above can be adjusted at runtime.
 
 Via a socket to memcached: `extstore [command] [optional value]`. As of this
 writing, commands are:
