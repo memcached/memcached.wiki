@@ -1,3 +1,17 @@
+## Contents
+
+    - [External storage shim](#external-storage-shim)
+    - [Quick Start](#quick-start)
+- [Tuning guide](#tuning-guide)
+- [Technical breakdown](#technical-breakdown)
+- [Rough notes](#rough-notes)
+    - [Very high level detail](#very-high-level-detail)
+    - [Performance](#performance)
+    - [How do I use it?](#how-do-i-use-it)
+    - [How safe is this really?](#how-safe-is-this-really)
+
+<!-- end toc -->
+
 ## External storage shim
 
 Comprehensive documentation will be filled out over a couple days. If confused, come back in a bit :)
