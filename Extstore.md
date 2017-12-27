@@ -78,15 +78,11 @@ statistics. You should be able to monitor your hit ratio, and graph various
 
 ### Why tune?
 
-If you have a high capacity system (hundreds of gigs to terabytes) of storage,
-pushing hundreds of megabits to gigabits of transit per server, you may see
+If you have a high capacity system (hundreds of gigs to terabytes),
+pushing hundreds of megabits to gigabits, you may see
 poor latency or poor hit rate. You may also see excessive writes to disk,
 which can age or burn out the device. Most server-quality flash devices are
 rated to be overwritten only 1-5+ times per day.
-
-A lasting benefit of memcached is that you can overwrite anything in memory
-all day and never break anything. This storage system is a first shot into
-that world, so keep these tradeoffs in mind.
 
 ### Primary tradeoffs
 
@@ -95,13 +91,13 @@ typically the least active items. The key and item structure (timestamps,
 flags, etc) plus 12 bytes for the flash location are kept in RAM. These are
 stored the same as normal items.
 
-This means an item in slab class 50 using a hundred kilobytes of storage would
+This means an item in slab class 50 using a hundred kilobytes of RAM would
 be flushed and reappear anywhere in slab class 1-6, depending on how long the
 key was.
 
 If your values are only 60 bytes, you won't be saving much RAM (if any!).
 
-Items are first written to a "write buffer", which then gets flushed to a
+Items are first written to a "write buffer" in RAM, which then gets flushed to a
 page. Once a page is full, it's capped and another one is then used.
 
 Since items are pulled from the LRU tail, you are naturally less likely to hit
@@ -111,6 +107,29 @@ If you're writing new data to memcached faster than it can flush to flash, it
 will *evict* from the LRU tail rather than wait for the flash storage to
 flush. This is to prevent many failure scenarios as flash drives are prone to
 momentary hangs.
+
+- extstore is explicitly not a levelled storage system, which is often used to
+  manage write loads. In order to support a cache workload on flash media,
+more data needs to be kept in RAM, and accesses to flash need to be direct to
+minimize latency.
+
+### Performance expectations
+
+- Many operations don't touch flash. IE: `touch`, `delete`, overwriting a
+  value already on flash (including `add`), TTL expiration. They should be the
+same speed as without extstore.
+
+- Only reading items that were flushed, writing items from the end of the LRU,
+  and compacting existing flushed items, touch storage.
+
+- In most deployments, items toward the end of the LRU are infrequently hit,
+  but this can still be helpful if reducing misses has a large impact on hit
+ratio.
+
+- You may only want to flush very large items (64k+), which frees up the
+  most RAM, and are very easy for a flash device to saturate a network with.
+The smaller the items stored on flash, the more likely you are to saturate the
+flash device before your network device.
 
 ### What to watch for
 
@@ -132,7 +151,7 @@ you end up doing on flash.
 ### Page buckets
 
 Storage "pages" are split into different "buckets", which allows extstore to
-colocate items on some pages. Currently there are buckets for:
+colocate items. Currently there are buckets for:
 
 - Default, all non-special items end up here.
 
@@ -162,10 +181,10 @@ performance.
   is idle, you can increase this number. Stick to low values; no more than 8
 threads.
 
-- `ext_item_size` defaults to 512. Items larger than this value are candidates
-  for being flushed. You can lower this value if you want to save a little
+- `ext_item_size` defaults to 512 bytes. Items larger than this can be flushed.
+You can lower this value if you want to save a little
 extra RAM and your keys are short. You can also raise this value if you only
-wish to flush very large objects, which is often a good place to start.
+wish to flush very large objects, which is a good place to start.
 
 - `ext_low_ttl` TTL's lower than this value will be colocated on disk. Off by
   default. Useful if you have a mix of high and low TTL's being used.
