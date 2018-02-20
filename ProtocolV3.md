@@ -18,12 +18,13 @@
 
 ## Introduction
 
+*NOTE*: This is a historical document from an old proposal I made. Ignore it
+unless otherwise instructed.
+
 Memcached is a high performance key-value cache. This document describes a
 proposal for a third generation protocol. This proposal is to alleviate issues
 of wasted space (binprot) and ease of use (asciiprot). It is *not* to be taken
 as an authoritative document on how to currently access memcached.
-
-As this is still currently in development, be sure to follow [the mailing list discussion](https://groups.google.com/d/topic/memcached/ZOLVZejXvCA/discussion).
 
 ### How to Read This Proposal
 
@@ -79,6 +80,8 @@ should be used as a reference for any information omitted from this document.
   Final byte order TBD
 ```
 
+*NOTE*: A flag bit may be usable to indicate 1 or 2 byte key length
+
 Required bytes:
 
  * Magic byte
@@ -97,6 +100,13 @@ Magic byte operates the same as binary protocol. New numbers are assigned for
 Also, *maybe* a third magic byte value meaning "unsolicited response"
 
 #### Flag byte
+
+*NOTE*: 0 can be removed (command dictates whether extras exist)
+should be reordered by popularity. could be reused to dictate key length
+
+*NOTE*: Perhaps a "common headers" bit or two could be used to indicate
+"contains body + opaque and no other fields", or similar. Perhaps also with
+the magic value.
 
  * 0 extra: contains an extras field
  * 1 vbucket: contains a 2 byte vbucket field
