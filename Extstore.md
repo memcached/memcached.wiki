@@ -318,7 +318,7 @@ Primarily: keeping "cache patterns" in mind, get the most out of a storage devic
 ### Assumptions
 
 Some assumptions about access patterns have to be made in order to utilize
-flash as a cache medium. Writing is expensive (destrutive to the drive), and
+flash as a cache medium. Writing is expensive (destructive to the drive), and
 caches typically have much higher churn rate than databases. Flash also
 increases the latency of each key fetched, which can make caching small values
 on flash ineffective compared a range fetch against a high end database.
