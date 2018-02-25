@@ -239,11 +239,6 @@ The effects are the same as documented above.
 
 ---
 
-# Technical breakdown
-
-`TODO`: See the rough notes below for technical notes from the original pull
-request.
-
 # Future plans
 
 `TODO`: Some info in the rough notes below, as well as doc/storage.txt.
@@ -301,3 +296,267 @@ The above creates an external cache of 6.4 gigabytes (100 * 64 meg page size def
 ## How safe is this really?
 
 I test pretty aggressively while developing features. The general stability of memcached should attest to a high quality. This feature is still in an experimental tages, but has had a good amount of baking time for the operations it does support. Keep in mind that many features are disabled for items sent to disk (incr/decr/append/prepend)
+
+---
+
+# Technical Breakdown
+
+This section is a detail on the architecture and tradeoffs of external
+storage.
+
+### Goals
+
+Primarily: keeping "cache patterns" in mind, get the most out of a storage device by
+ minimizing the accesses to it.
+
+* Larger values (typically 1k+) can use flash. Small values stay in RAM.
+* A single read to serve a single key.
+* Asynchronous batched writes to drive.
+* Main hash table is authoritative: miss/delete/overwrite must not use the drive.
+* Forgetting / evicting data from storage must be fast.
+
+### Assumptions
+
+Some assumptions about access patterns have to be made in order to utilize
+flash as a cache medium. Writing is expensive (destrutive to the drive), and
+caches typically have much higher churn rate than databases. Flash also
+increases the latency of each key fetched, which can make caching small values
+on flash ineffective compared a range fetch against a high end database.
+
+* Longer TTL's for data that hits disk (and good reuse)
+* Latency overhead for small items is high compared to benefit of storing
+  them.
+* Latency overhead for larger items is better than a miss (within reason)
+* A minority of data is hot (highly accessed), with a long tail of colder
+  data.
+
+### Architecture
+
+A review of the main threads and data structures in memcached:
+```
+               THREADS            +            STRUCTURES
+ +----------------------+         |
+ |-----------|          |         |     +----------+
++------+  +--v-----+ +--v-----+   |     |hash table|
+|listen|  |worker 1| |worker 2|   |     +----------+
++------+  +--------+ +--------+   |
+                        +--------->     +---+
+                                  |     |LRU|
++--------------+                  |     +---+
+|lru maintainer+------------------>
++--------------+                  |     +--------------+
+                                  |     |slab allocator|
++-----------+                     |     +--------------+
+|lru crawler+--------------------->
++-----------+                     |
+                                  |
++---------------+                 |
+|slab page mover+----------------->
++---------------+                 |
+                                  +
+```
+
+_THREADS_
+
+The listen thread accepts new connections, it then passes the socket to
+workers via writing a byte to a pipe. Each worker has its own "notifier
+pipe", which it receives events from via libevent polling. This mechanism is
+reused for extstore, allowing IO requests to pass to/from IO threads.
+
+A client connection sticks to a worker thread for its lifetime. One worker
+thread per CPU is ideal.
+
+The LRU maintainer thread moves items inbetween sub-LRU's (hot|warm|cold|etc).
+It also makes decisions on when to schedule page moves, or LRU crawls.
+
+The LRU crawler reaps expired/invalid items, including items extstore
+invalidates.
+
+Memory is divided into slab classes with fixed chunk sizes. Fixed size (1M) pages
+are assigned to each slab-class and divided into chunks as-needed. Over time,
+shifts in average item sizes or access patterns can "starve" a class. The
+page mover thread is able to safely re-assign pages between slab classes to
+avoid starvation.
+
+Misc. threads: hash-table-expander, logger. These do not interact with extstore.
+
+_STRUCTURES_
+
+* Hash table is chain bucketed. "next" is embedded in item memory.
+* LRU is doubly-linked, with next/prev embedded in item memory.
+* Each slab class has its own LRU.
+* Each LRU is split into HOT|WARM|COLD|TEMP
+
+---
+
+Now, with extstore:
+```
+               THREADS            +            STRUCTURES
+ +----------------------+         |
+ |-----------|          |         |     +----------+
++------+  +--v-----+ +--v-----+   |     |hash table|
+|listen|  |worker 1| |worker 2|   |     +----------+
++------+  +--------+ +--------+   |
+                  |     +---------+     +---+
+                  |               |     |LRU|
+                  |               |     +---+
+                  |               |
++-------+       +-v--+   +----+   |     +--------------+
+|storage+------->IO 1|   |IO 2|   |     |slab allocator|
++-------+       +----+   +-^--+   |     +--------------+
+                           |      |
++----------+               |      |     +--------------------+
+|compaction+---------------+      |     |extstore page memory|
++----------+                      |     +--------------------+
+                                  |
+                                  |     +----------------------+
+                                  +     |extstore write buffers|
+                                        +----------------------+
+```
+
+_THREADS_
+
+The storage thread is similar to the LRU maintainer (they may merge later). It
+examines the LRU tails for each slab class. It requests a write buffer from
+extstore, CRC32's the item data, then hands the write buffer back to extstore.
+
+The compaction thread targets pages ready for compaction. It reads the page
+data back from storage, walks the items within, and either throws them away or
+rewrites into a new page. See below for more detail.
+
+Multiple IO threads exist which issue pread/pwrite/etc calls to the underlying
+storage on behalf of worker, storage, and compaction threads. Each IO thread
+has a simple stack queue with a mutex.
+
+There is also an "extstore maintenance thread", which simply sorts page data
+for other threads. It may disappear and become an API call for the LRU
+maintainer.
+
+_STRUCTURES_
+
+Extstore has some of its own data structures. Mostly stats counters, and page
+data.
+
+Pages on disk are (default 64M) subsections of a file or device. Each page has
+a small structure in memory. The structure in memory is used to avoid writing
+to flash when objects are deleted from a page. A page can be reclaimed once
+fully empty, so a page can be recycled without reading or writing back to it.
+
+Extstore has write buffers which items are written into from the storage or
+compaction threads. When write buffers are full, a write will fail temporarily
+while the buffer is send to an IO thread. Once flushed, writes are accepted
+into the buffer again. This is used to rate limit writes to storage.
+
+---
+
+How an item flows to storage:
+```
++--------+
+|LRU tail|
++--------+
+  |
+  | * Is the item large?               +------>
+  |                                    |
+  | * Is memory low?                   | Once written to buffer:
+  |                                    |
+  | * Is a write buffer available?     | * Allocate new small item
+  |                                    |
+  |   +------------+                   | * Copy key+metadata to new item
+  +--->write buffer+-------------------+ * Also contains pointer to flash:
+      +------------+                       [page, offset, version]
+
+    * IF the write buffer was full:      * Replace original with small item
+
+     +------------+     +---------+
+     |write buffer+----->IO thread|
+     +------------+     +---------+
+
+    * All writes wait during flush
+```
+
+---
+
+How an item is read from storage:
+```
+   +-------+
++--+request|
+|  +-------+
+|
+|  +-----------------+
++-->hash table lookup|
+   +-----------------+
+
+    If item is a flash header:
+
+    * Create IO request for extstore
+
+    * Continue parsing other keys in request
+
+    Before response is written to the client,
+    if it contains IO objects:
+
+ +--------------------------------------------+
+1                     4
+   +-------------+     +-------------+
++--+worker thread<-----+libevent poll<----+
+|  +-------------+     +-------------+    |
+|                                         |
+|  +---------+       +------------------+ |
++-->IO thread+------->worker notify pipe+-+
+   +---------+       +------------------+
+2                   3
+```
+
+* With multigets, many IO objects can be sent to the IO thread at the same
+  time. Typical flash devices are internally parallel, and can have similar
+  latency for batched requests.
+
+* Workers fill iovec's with response data while parsing each key in the
+  request. For every item header, blank iovec's are added where the data would
+  be.
+
+* A temporary item is allocated from slab memory to hold the full item.
+
+* If an item has become invalid (page evicted, etc), the IO thread will record
+  a miss back into the IO object before shipping back to the worker.
+
+* On a hit, the holes are filled in the iovec with the temporary item.
+
+* On a miss, the affected iovec entries are are NULL'ed out, wiping the
+  response.
+
+* Temporary memory is freed at the end of the request.
+
+Items read from storage have a chance of being recached into memory if they
+are read multiple times in less than a minute. This allows items which are
+only occasionally accessed to stay on storage. When they are recached into
+main memory, their flash entry is deleted.
+
+---
+
+The lifetime of a storage page:
+
+---
+
+How deletes work:
+
+---
+
+Page buckets:
+
+---
+
+The compaction thread:
+
+---
+
+Low TTL feature:
+
+---
+
+### Tradeoffs
+
+* Read amp.
+* Full readback during compaction.
+* Write amp.
+* No small items.
