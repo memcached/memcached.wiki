@@ -537,6 +537,77 @@ main memory, their flash entry is deleted.
 ---
 
 The lifetime of a storage page:
+```
+[/data/extstore]
+
+OFFSET + ID  + VERSION
+       |     |
+ 0M    | P0  | 5
+ 64M   | P1  | 10
+ 128M  | P2  | 12
+ 192M  | P3  | 6
+ 256M  | P4  | 7
+ 320M  | P5  | 8
+ 384M  | P6  | 9
+       |     |
+       |     |
+       |     |
+       +     +
+```
+
+Storage pages are offsets into a file, with a default size of 64 megabytes per
+page. Future releases should allow multiple files (thus devices) be used for
+the same page pool. As of this writing, only buffered IO is used. O_DIRECT and
+async IO's are planned.
+
+Each page has a version assigned to it as it is used. When a page is recycled
+or evicted, it is given a new version number.
+
+Item headers in memory store: [PAGE ID, OFFSET IN PAGE, VERSION NUMBER]. The
+version number is used to validate an object is still valid when being fetched
+from storage.
+
+Pages are organized into logical "buckets". In the extstore shim, buckets are
+arbitrary numbers. Memcached's higher levels give the buckets meaning
+
+```
+OPEN      [BUCKETS]     FULL
+
+          +-------+
+[P9]<-----+DEFAULT+---->[P0,P1,P2,P5,P6]
+          +-------+
+
+          +---------+
+[P10]<----+COMPACTED+-->[P3,P4]
+          +---------+
+
+          +-------+
+[P11]<----+LOW TTL+---->[P7,P8]
+          +-------+
+
+
+FREE: [P12,P13,...]
+```
+
+Buckets are used to coalesce data into related pages. By default all items are
+written into bucket 0 [DEFAULT].
+
+* If an item has been rewritten during compaction (see below), it is written 
+  into [COMPACTED] which are reserved for items having survived compactin.
+
+* If an item has a low remaining TTL at flush time (see `ext_low_ttl` option),
+  it will be written into the [LOW TTL] bucket. This bucket is excluded from
+  compaction. Pages are reclaimed periodically as the items expire.
+
+[COMPACTED] pages tend to contain very long lived objects, so those pages have
+less fragmentation and need to be rewritten less often.
+
+[LOW TTL] pages are never compacted, which avoids write amplification at the
+cost of some space over time.
+
+In the future, [LOW TTL] may split into multiple buckets. Splitting IE: low,
+med, high, would allow very low pages to reclaim faster while still avoiding
+write amplification for higher TTL's.
 
 ---
 
@@ -544,15 +615,11 @@ How deletes work:
 
 ---
 
-Page buckets:
-
----
-
 The compaction thread:
 
 ---
 
-Low TTL feature:
+Memory thresholds:
 
 ---
 
