@@ -313,6 +313,8 @@ Primarily: keeping "cache patterns" in mind, get the most out of a storage devic
 * A single read to serve a single key.
 * Asynchronous batched writes to drive.
 * Main hash table is authoritative: miss/delete/overwrite must not use the drive.
+* Writing new items to cache must never block on the flash device.
+  * Items are evicted from the LRU tail in RAM if extstore writer lags.
 * Forgetting / evicting data from storage must not use the drive.
 
 ### Assumptions
