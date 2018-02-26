@@ -313,7 +313,7 @@ Primarily: keeping "cache patterns" in mind, get the most out of a storage devic
 * A single read to serve a single key.
 * Asynchronous batched writes to drive.
 * Main hash table is authoritative: miss/delete/overwrite must not use the drive.
-* Forgetting / evicting data from storage must be fast.
+* Forgetting / evicting data from storage must not use the drive.
 
 ### Assumptions
 
