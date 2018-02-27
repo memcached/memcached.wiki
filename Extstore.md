@@ -686,7 +686,7 @@ Memory thresholds:
 
 The slab page balancer has an algorithm specific for extstore configurations.
 
-For reference, [A python](https://github.com/memcached/memcached/blob/master/scripts/memcached-automove-extstore) and [internal C version](https://github.com/memcached/memcached/blob/master/slab_automove_extstore.c) of the algorithm exist.
+For reference, [a python](https://github.com/memcached/memcached/blob/master/scripts/memcached-automove-extstore) and [internal C version](https://github.com/memcached/memcached/blob/master/slab_automove_extstore.c) of the algorithm exist.
 
 When tuning changes to the algoritm, it's easy to disable the internal
 algorithm and use external scripts.
