@@ -476,6 +476,11 @@ How an item flows to storage:
     * All writes wait during flush
 ```
 
+* If all memory is exhausted while writes to storage are waiting, items will
+  be evicted from the LRU tail in memory. IE: An item in slab class 10 waiting
+  to be written to storage, will instead be evicted. Sets to cache must not
+  block on storage.
+
 ---
 
 How an item is read from storage:
@@ -593,7 +598,7 @@ Buckets are used to coalesce data into related pages. By default all items are
 written into bucket 0 [DEFAULT].
 
 * If an item has been rewritten during compaction (see below), it is written 
-  into [COMPACTED] which are reserved for items having survived compactin.
+  into [COMPACTED] which are reserved for items having survived compaction.
 
 * If an item has a low remaining TTL at flush time (see `ext_low_ttl` option),
   it will be written into the [LOW TTL] bucket. This bucket is excluded from
@@ -611,15 +616,104 @@ write amplification for higher TTL's.
 
 ---
 
-How deletes work:
+How deletes, and overwrites work:
+```
++--------+         +----+
+|ITEM HDR+----+----+PAGE|
++--------+    |    +----+
+              |
+[DELETE]      | [1048576 bytes stored]
+              | [6000 objects stored]
+* Remove from |
+  hash table  | ---
+              |
+              | [1048401 bytes stored]
+              | [5999 objects stored]
+              |
+[REPLACE]     |
+              | ---
+* Insert into |
+  hash table  | No change
+              |
+              +
+```
+
+Pages track a few counters in memory only. The number of bytes stored, and the
+number of objects stored. A page has no way of retrieving what items are
+actually stored within it.
+
+Deleting an object from a page reduces the object and byte count from the
+in-memory counters associated to that page. The same goes when page are being
+filled in the first place, the counters are incremented.
+
+* When bytes and objects in a page reach zero, it is immediately reaped and
+  placed onto the free list.
+
+* Deletes or overwrites never cause new writes to happen to
+  storage.
 
 ---
 
 The compaction thread:
 
+* First, find a candidate to compact. IE: page is more than 50% empty. (tuned
+  by `ext_max_frag`).
+
+* Since pages are written to aligned by write buffer size, the thread reads
+  data back from the page in chunks the size of the write buffer (IE: 8M).
+
+* The buffer is walked linearly. Since items are fully written to storage,
+  the read buffer can be parsed as item structures. Once an item is examined,
+  the next one is found by advancing a pointer by item size.
+
+* When an item is examined:
+  * The key hash is retrieved from storage pre-calculated, which speeds up
+    readback.
+  * An item lock is taken, and the hash table is checked for the original
+    item.
+  * If the item exists, and is still an item header which points into the same
+    page at the same version, it's queued to be rewritten.
+  * IF `ext_drop_unread` is enabled, a valid item is only rescued if it was
+    recently accessed (specifically; if it's not in the COLD LRU).
+
+drop_unread is important if a lot of data is being written through storage.
+This ensures objects which are getting requested, but not frequently enough to
+be recached into memory, aren't lost.
+
 ---
 
 Memory thresholds:
+
+The slab page balancer has an algorithm specific for extstore configurations.
+
+For reference, [A python](https://github.com/memcached/memcached/blob/master/scripts/memcached-automove-extstore) and [internal C version](https://github.com/memcached/memcached/blob/master/slab_automove_extstore.c) of the algorithm exist.
+
+When tuning changes to the algoritm, it's easy to disable the internal
+algorithm and use external scripts.
+
+Since the extstore system is designed to send items to storage before they're
+removed from memory, it needs to manage a buffer of free space. 1% or 0.5%.
+
+* In each slab class, 0.5% of chunks assigned to the class "should be free"
+* Overall, 0.5% of (1M) memory pages should be kept in the global page pool,
+  to be assigned as needed.
+
+These targets allow the storage thread some time to react to bursts of traffic
+without having to drop memory. If free memory drops below the threshold, the
+storage thread works to catch up.
+
+* Item headers use memory out of the global page pool, which ensures memory is
+  available as items are pushed to storage.
+* If the global pool gets low, pages are reclaimed from the larger slab
+  classes.
+
+_NOTE_: The algorithm is currently does not prevent small items from taking
+all memory. If items are relatively small, or a very large amount of storage
+space is available compared to RAM, there will be no memory to hold other
+items. This will cause the flash to be hit much harder as very recent items
+are written out.
+
+Caps may be introduced in the future.
 
 ---
 
