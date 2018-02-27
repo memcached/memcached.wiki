@@ -483,7 +483,7 @@ into the buffer again. This is used to rate limit writes to storage.
 
 ---
 
-How an item is read from storage:
+#### How an item is read from storage:
 ```
    +-------+
 +--+request|
@@ -541,7 +541,7 @@ main memory, their flash entry is deleted.
 
 ---
 
-The lifetime of a storage page:
+#### The lifetime of a storage page:
 ```
 [/data/extstore]
 
@@ -616,7 +616,7 @@ write amplification for higher TTL's.
 
 ---
 
-How deletes, and overwrites work:
+#### How deletes, and overwrites work:
 ```
 +--------+         +----+
 |ITEM HDR+----+----+PAGE|
@@ -654,7 +654,7 @@ filled in the first place, the counters are incremented.
 
 ---
 
-The compaction thread:
+#### The compaction thread:
 
 * First, find a candidate to compact. IE: page is more than 50% empty. (tuned
   by `ext_max_frag`).
@@ -682,7 +682,7 @@ be recached into memory, aren't lost.
 
 ---
 
-Memory thresholds:
+#### Memory thresholds:
 
 The slab page balancer has an algorithm specific for extstore configurations.
 
@@ -719,6 +719,7 @@ Caps may be introduced in the future.
 
 ### Tradeoffs
 
+[TODO]
 * Read amp.
 * Full readback during compaction.
 * Write amp.
