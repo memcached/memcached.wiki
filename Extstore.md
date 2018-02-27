@@ -451,7 +451,7 @@ into the buffer again. This is used to rate limit writes to storage.
 
 ---
 
-How an item flows to storage:
+#### How an item flows to storage:
 ```
 +--------+
 |LRU tail|
