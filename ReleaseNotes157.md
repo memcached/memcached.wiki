@@ -16,7 +16,7 @@ below.
 
 ### Fixes
 
-  * extstore: fix ref leak when using binprot GATK
+  * extstore: fix ref leak when using binary protocol with TOUCH,GAT,GATK
   * Drop supplementary groups in addition to setgid
   * Use HAVE_SASL_CB_GETCONFPATH
   * Fix SASL_CB_GETCONF(PATH) detection
