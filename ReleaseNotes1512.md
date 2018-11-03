@@ -8,7 +8,7 @@ http://www.memcached.org/files/memcached-1.5.12.tar.gz
 
 ### Overview
 
-Single bufix release. Fixes a refcount leak that could happen when attempting
+Single bugfix release. Fixes a refcount leak that could happen when attempting
 to run incr/decr against a:
 
  * 0 byte value
