@@ -73,6 +73,11 @@ process. We may also add a management command to reload the file.
 If you are a client author and have feedback about this feature, please hit up
 the mailing list and let us know. Thanks!
 
+Note: worth mentioning this doesn't protect against timing attacks. We're not
+against extra security features, but need to understand the use case better
+and add just what's needed. If you need better security, the TLS feature is
+better.
+
 ### Contributors
 
 The following people contributed to this release since 1.5.14.
