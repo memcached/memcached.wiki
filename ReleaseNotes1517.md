@@ -11,6 +11,17 @@ http://www.memcached.org/files/memcached-1.5.17.tar.gz
 Bugfixes and small changes. Thanks to the many external contributors in this
 release!
 
+The strncpy bug was found by a security group:
+
+ *  Jonas Jensen
+ *  Geoffrey White
+ *  Antonio Morales
+
+... though given the nature of the bug, while it will trip ASAN, there's no
+way to exploit it and it only occurs over unix domain sockets. No data is
+copied past the end of any buffers. Still, we take this seriously and have
+repaired the offending code, just in case.
+
 ### Fixes
 
   * fix strncpy call in `stats conns` to avoid ASAN violation
