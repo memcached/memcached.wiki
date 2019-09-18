@@ -1,6 +1,7 @@
 # Restartable Cache
 
-Memcached can recover its cache between restarts. It can restart after upgrades of the
+
+Memcached 1.5.18 and newer can recover its cache between restarts. It can restart after upgrades of the
 binary, most changes in settings, and so on. It now also supports
 using persistent memory via DAX filesystem mounts. See below for more details.
 
@@ -30,6 +31,8 @@ Important Caveats (see below for more detail):
   restarts.
 - Deletes, sets, adds, incr/decr/etc commands will be missed while instance
   restarts!
+- The earliest version you can restart from is 1.5.18. Older versions cannot
+  upgrade to 1.5.18 without losing the cache.
 
 Consider this feature experimental for the next few releases, but please give
 it a try and let us know what you think.
