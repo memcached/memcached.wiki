@@ -28,7 +28,7 @@ If you change some parameters the cache will come up clean:
 Important Caveats (see below for more detail):
 
 - System clock must be set correctly and must not jump while memcached
-  restarts.
+  is down.
 - Deletes, sets, adds, incr/decr/etc commands will be missed while instance
   restarts!
 - The earliest version you can restart from is 1.5.18. Older versions cannot
