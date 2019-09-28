@@ -139,7 +139,47 @@ features.
 
 ## Early Recache
 
-Note to self: `R` flag
+The 'R' flag can be used to do an anti-herd early recache of objects nearing
+their expiration time. This can be used to reduce misses for frequently
+accessed objects. Infrequently accessed objects can be left to expire.
+
+```
+request:
+ mg foo svtR 30
+response:
+ VA foo WsvtR 0 29
+
+ EN
+```
+
+In this example, the R flag is supplied a token of '30', meaning if the TTL
+remaining on an item is less than 30 seconds, attempt to refresh the item.
+
+In the response we see the extra 'W' (win) flag has been returned, signalling
+to this client that it should recache the item. Any further clients will
+instead see a 'Z' flag, indicating a request has already been sent.
+
+We also see the TTL remaining, via the 't' flag, confirming that the TTL is
+below 30 seconds.
+
+The CAS value may also be requested via the 'c' flag, which allows honoring
+the recache only if the object hasn't changed since the win token was
+received.
+
+```
+get request:
+ mg foo svcR 30
+response:
+ VA foo WsvcR 0 999
+
+ EN
+
+set request:
+ ms foo SC 3 999
+ new\r\n
+response:
+ ST SC
+```
 
 ## Serve Stale
 
