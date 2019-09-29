@@ -342,6 +342,18 @@ Stick it at the end of a pipeline:
 
 `mg [etc]\r\nmg [etc]\r\nmg [etc]\r\nmn\r\n`
 
+## Quiet mode semantics
+
+The 'q' flag is described briefly in the section about Pipelining, but what
+else does it do?
+
+In general, the 'q' flag will hide "nominal" responses. If you wish to
+pipeline a bunch of sets together but don't want all of the "ST" code
+responses, pass the 'q' flag with it. If a set results in a code other than
+"ST" (ie; "EX" for a failed CAS), the response will still be returned.
+
+Any syntax errors will still result in a response as well.
+
 ## Probabilistic Hot Cache
 
 Note to self: `lh`
