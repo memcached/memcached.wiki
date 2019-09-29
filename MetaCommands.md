@@ -97,11 +97,11 @@ GATS (get and touch with CAS):
 
 ## New MetaData Flags
 
-`l` flag will show the number of seconds since the item was last
+- `l` flag will show the number of seconds since the item was last
 accessed.
-`h` flag will return 0 or 1 based on if the item has ever been fetched since
+- `h` flag will return 0 or 1 based on if the item has ever been fetched since
 being stored.
-`t` flag will return the number of seconds remaining until the item expires
+- `t` flag will return the number of seconds remaining until the item expires
 (-1 for infinite)
 
 Others will be documented in protocol.txt
