@@ -248,11 +248,99 @@ The CAS value must be _lower_ than the real CAS value for this to apply. Once
 a set matching the CAS value comes in, all data is overwritten and the TTL is
 updated properly.
 
-## Pipelining with Opaque or Key
+## Pipelining Quiet mode with Opaque or Key
 
-`O` and `k`
+Pipelining with meta commands is done with combinations of the 'q', 'O', and
+'k' flags. These flags work for all of the metaget, metaset, and metadelete
+commands.
 
-also mn
+In the normal text protocol, the requested key is reflected back to the
+client. This makes it possible to differentiate responses when requesting many
+keys.
+
+```
+get bar foooooooooooooooooooooooooooooooo baz
+VALUE foooooooooooooooooooooooooooooooo 0 2
+hi
+END
+```
+
+In the above, only foo+ exists. The rest of the values don't have lines
+indicating a miss, only the END token after all keys are fetched.
+
+This is still true even when fetching a single key:
+
+```
+get foooooooooooooooooooooooooooooooo
+VALUE foooooooooooooooooooooooooooooooo 0 2
+hi
+END
+```
+
+Metagets do not have a multi-key interface. Requesting many keys at once
+requires pipelining the commands:
+
+```
+mg foo stv\r\nmg bar stv\r\nmg baz stv\r\n
+```
+
+Metaget will also not return the key by default. Clients should look for the
+"EN" code to count responses.
+
+It's possible to optimize fetching many keys by using the 'q' flag, which will
+hide the "EN" code. There is a problem with this: you can no longer
+differentiate the responses to match item data to requested keys.
+
+There are two options for optimizing pipelined requests:
+
+```
+request:
+ mg foo stcvqk
+response:
+ VA stcvqk 2 -1 2 foo
+ hi
+```
+
+The 'k' flag will add the key as a token in the response. This works for `mg`,
+as well as `ms` and `md`.
+
+This is still not ideal if your keys are very long, especially if the data
+stored is very small (perhaps even 0 bytes!). Returning 200 byte keys with 8
+bytes of data is a lot of extra bytes on the wire.
+
+There is one more option, the 'O' (opaque) flag. Tokens supplied with this
+flag are reflected back in the response as-is. Opaque tokens can be up to 32
+bytes in length as of this writing. They can be alphanumeric but numbers are
+likely the common use case.
+
+```
+request:
+ mg foo stcvqO OPAQUE
+response:
+ VA stcvqO 2 -1 2 OPAQUE
+ hi
+```
+
+In this example the string "OPAQUE" is used as a token to make it stand out
+more in the response.
+
+Finally, it's still impossible to tell when all of the keys have been
+processed if they were all misses. There are two options:
+
+1) Send the final mg without the 'q' flag, which will add an EN response code.
+2) Use the `mn` meta no-op command. All this command does is respond with a
+bare EN code.
+
+```
+request:
+ mn
+response:
+ EN
+```
+
+Stick it at the end of a pipeline:
+
+`mg [etc]\r\nmg [etc]\r\nmg [etc]\r\nmn\r\n`
 
 ## Probabilistic Hot Cache
 
