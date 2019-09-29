@@ -1,4 +1,16 @@
-[toc 2]
+## Contents
+
+- [Command Basics](#command-basics)
+- [Replacing GET/GETS/TOUCH/GAT/GATS](#replacing-getgetstouchgatgats)
+- [New MetaData Flags](#new-metadata-flags)
+- [Atomic Stampeding Herd Handling](#atomic-stampeding-herd-handling)
+- [Early Recache](#early-recache)
+- [Serve Stale](#serve-stale)
+- [Pipelining Quiet mode with Opaque or Key](#pipelining-quiet-mode-with-opaque-or-key)
+- [Quiet mode semantics](#quiet-mode-semantics)
+- [Probabilistic Hot Cache](#probabilistic-hot-cache)
+
+<!-- end toc -->
 
 # Memcached Text Protocol Meta Commands
 
