@@ -9,6 +9,7 @@
 - [Pipelining Quiet mode with Opaque or Key](#pipelining-quiet-mode-with-opaque-or-key)
 - [Quiet mode semantics](#quiet-mode-semantics)
 - [Probabilistic Hot Cache](#probabilistic-hot-cache)
+    - [Hot Key Cache Invalidation](#hot-key-cache-invalidation)
 
 <!-- end toc -->
 
