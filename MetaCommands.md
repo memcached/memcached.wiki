@@ -368,4 +368,75 @@ Any syntax errors will still result in a response as well.
 
 ## Probabilistic Hot Cache
 
-Note to self: `lh`
+A new technique made possible with the meta commands is a probabilistic
+client-side hot key cache. This means a coordination-free method of populating
+a local cache to avoid making requests to memcached for very frequently
+accessed items.
+
+Using the new `h` and `l` flags, we can see if an item has been hit before,
+and how many seconds it's been since it was last hit. Lets combine these:
+
+```
+request:
+ mg foo svhl
+response:
+ VA svhl 4 1 5
+ data\r\n
+ EN
+```
+
+Breaking down the flags:
+- `s` is data size, getting a 4 in the response.
+- `v` means return the value, getting "data\r\n" in the response block.
+- `h` means return a 0 or 1 depending on if the item has been requested since
+  it was stored.
+- `l` means the time in seconds since last access, which here shows 5 seconds.
+
+We can weight these values to create a probabilistic cache:
+`if (h == 1 && l < 5 && random(1000) == 0) { add_to_local_cache(it); }`
+
+The random factor here is a weight that could be other factors (database/network/system load/local cache hit rate/etc). Keys which suddenly get a lot of traffic will filter in slowly, with the highest traffic keys being cached very quickly.
+
+This approach requires no live coordination between servers to discover or
+communicate "hot keys". Implementations of this method do need to make a
+decision on how validation is done.
+
+### Hot Key Cache Invalidation
+
+For truly hot keys, the simplest approach is to only cache them in a client
+for a couple seconds. A "shadow key" with a slightly longer expiration time
+(30 seconds or so) could be left in its place to signal to a
+client to immediately recache a key if seen again, This covers a wide number
+of use cases. The total number of requests to memcached will be higher than in
+a perfect system, but the zero coordination effort and natural key discovery
+without server overhead is a huge bonus.
+
+Another approach, especially useful for items which are large or are CPU
+intensive to deserialize, is to periodically revalidate items.
+
+```
+request:
+ mg foo svhlc
+response:
+ VA svhlc 4 1 5 500
+ data\r\n
+ EN
+```
+
+This time we also request the CAS value. A client could schedule asynchronous
+periodic revalidations for hot keys in the background. Metaget can fetch
+items without the value.
+
+```
+request:
+ mg foo c
+response:
+ VA c 500
+ EN
+```
+
+In this case, we only care about finding if the CAS value is identical.
+
+We may add support for conditionally fetching the value if CAS does or does
+not match, to further improve this use case. Check doc/protocol.txt with your
+tarball for the most up to date information.
