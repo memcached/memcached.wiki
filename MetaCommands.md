@@ -147,7 +147,7 @@ accessed objects. Infrequently accessed objects can be left to expire.
 request:
  mg foo svtR 30
 response:
- VA foo WsvtR 0 29
+ VA WsvtR 0 29
 
  EN
 ```
@@ -170,7 +170,7 @@ received.
 get request:
  mg foo svcR 30
 response:
- VA foo WsvcR 0 999
+ VA WsvcR 0 999
 
  EN
 
@@ -183,9 +183,68 @@ response:
 
 ## Serve Stale
 
-Note to self: `ms` with `I` and etc.
+Intentionally serving stale but usable data is possible with the meta commands, similar to Stale-While-Revalidate
+or Stale-While-Error in HTTP.
 
-Also md command
+In some cases you would want to actively mark an
+in-memory item as stale. You can then either have the first client fetching
+the stale value also handle revalidation, or kick off an asynchronous recache
+but still inform clients that the data may not be up to date.
+
+We use the meta delete command to mark an item as stale.
+
+```
+request:
+ md foo IT 30
+response:
+ DE IT
+```
+
+We also optionally change the TTL. In this instance stale data will be served
+for a maximum of 30 seconds. Marking an item as stale also changes its CAS ID
+number.
+
+```
+request:
+ mg foo stcv
+response:
+ VA WXstcv 4 29 777
+ data\r\n
+ EN
+```
+
+The next metaget gets the 'W' flag, indicating it has rights to exclusively
+recache the item. It also gets the 'X' flag, indicating that the item is
+stale. How this is handled is up to the application; it can use the data
+as-is, adjust it, warn a user, or quietly re-fetch later.
+
+If another metadelete comes in before the item above is recached, the CAS will
+change to 778 (or higher), and the later metaset call will fail.
+
+However, it is possible to still update the item but keep it marked as stale,
+via the 'I' flag with metaset.
+
+```
+request:
+ ms foo STCI 3 360 777
+ new\r\n
+response:
+ ST STCI\r\n
+```
+
+The next metaget will continue to see the item as stale, with its previous
+TTL and previous CAS:
+
+```
+request:
+ mg foo stcv
+response:
+ VA Xstcv 3 25 778
+```
+
+The CAS value must be _lower_ than the real CAS value for this to apply. Once
+a set matching the CAS value comes in, all data is overwritten and the TTL is
+updated properly.
 
 ## Pipelining with Opaque or Key
 
