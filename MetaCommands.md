@@ -240,6 +240,8 @@ request:
  mg foo stcv
 response:
  VA Xstcv 3 25 778
+ new\r\n
+ EN
 ```
 
 The CAS value must be _lower_ than the real CAS value for this to apply. Once
