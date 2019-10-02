@@ -33,6 +33,7 @@ Your friendly neighborhood memory cache daemon.
 
  * [[Clients]]
  * [[API Commands|Commands]]
+ * [[New Experimental Meta Commands|MetaCommands]]
  * [[Common Client Features|CommonFeatures]]
  * [[Programming With Memcached Basics|Programming]]
  * [[Memcached Usage FAQ|ProgrammingFAQ]]
