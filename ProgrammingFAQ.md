@@ -94,8 +94,7 @@ It doesn't. Adding replication to the system halves your effective cache size. I
 
 ### Can you persist cache between restarts?
 
-Yes, in some situations. See [[the documentation on warm
-restart|WarmRestart]].
+Yes, in some situations. See [[the documentation on warm restart|WarmRestart]].
 
 ### Do clients and servers all need to talk to each other?
 
