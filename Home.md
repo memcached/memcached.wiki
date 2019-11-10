@@ -45,6 +45,7 @@ Your friendly neighborhood memory cache daemon.
  * [[Maintaining a Server|ServerMaint]]
  * [[Maintaining a Cluster|ClusterMaint]]
  * [[What Performance To Expect|Performance]]
+ * [[DDOS attacks on old open servers|DDOS]]
  * [[Troubleshooting Timeouts|Timeouts]]
 
 ### Development
