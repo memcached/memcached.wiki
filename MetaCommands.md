@@ -38,31 +38,30 @@ the new commands.
 Commands have a basic request/response headers which look like:
 ```
 set request:
- ms foo STF 2 90 1
- hi
+ ms foo S2 T90 F1\r\n
+ hi\r\n
 response:
- ST STF
+ ST\r\n
 
 get request:
- mg foo stfv
+ mg foo t f v\r\n
 
 response:
- VA stfv 2 74 1
- hi
- EN
+ VA 2 s2 t78 f1\r\n
+ hi\r\n
 
 delete request:
- md foo I
+ md foo I\r\n
 
 response:
- DE I
+ DE\r\n
 ```
 
 Commands are 2 characters, followed by key, flags, and tokens requested by
 flags.
-Responses are a 2 character code, with the input flags mirrored, any
-additional flags added (for mg), and any requested tokens. Tokens responses
-are in the order set by the order of the supplied flags.
+Responses are a 2 character code, any
+additional flags added (for mg), and any requested tokens. Flag responses
+are in the order set by the order in the client request.
 
 For full detail please see [Text
 Protocol](http://github.com/memcached/memcached/blob/master/doc/protocol.txt)
@@ -72,27 +71,27 @@ documentation.
 
 Standard GET:
 
-`mg foo stfv`
+`mg foo t f v`
 
 GETS (get with CAS):
 
-`mg foo stfcv`
+`mg foo t f c v`
 
 TOUCH (just update TTL, no response data):
 
-`mg foo T 30`
+`mg foo T30`
 
 ... will update the TTL to be 30 seconds from now.
 
 GAT (get and touch):
 
-`mg foo stfvT 90`
+`mg foo t f v T90`
 
 ... will fetch standard data and update the TTL to be 90 seconds from now.
 
 GATS (get and touch with CAS):
 
-`mg foo stfcvT 100`
+`mg foo t f c v T100`
 
 ... same as above, but also gets the CAS value for later use.
 
@@ -114,11 +113,10 @@ protection with a minimal number of round trips to the server:
 
 ```
 request:
- mg foo sfcvN 30
+ mg foo f c v N30\r\n
 response:
- VA WsfcvN 0 0 6
-
- EN
+ VA 0 f0 c2 W\r\n
+\r\n
 ```
 
 The `N` flag instructs memcached to automatically create an item on miss, with
@@ -134,18 +132,17 @@ different response:
 
 ```
 request:
- mg foo sfcvN 30
+ mg foo f c v N30\r\n
 response:
- VA ZsfcvN 0 0 6
-
- EN
+ VA 0 f0 c2 Z\r\n
+\r\n
 ```
 
 The `Z` flag indicates to the client that a `W` flag has already been sent,
 and this is a special non-data item. The client may then retry, wait, or take
 a different approach.
 
-This approach was partially achieved in the past by having clients race with
+This approach was done in the past by having clients race with
 an `add` command after a miss, using special response values, or so on. It is
 now collapsed into the normal request/response workflow, and has additional
 features.
@@ -158,17 +155,16 @@ accessed objects. Infrequently accessed objects can be left to expire.
 
 ```
 request:
- mg foo svtR 30
+ mg foo v t R30\r\n
 response:
- VA WsvtR 0 29
-
- EN
+ VA 2 t29 W\r\n
+hi\r\n
 ```
 
 In this example, the R flag is supplied a token of '30', meaning if the TTL
 remaining on an item is less than 30 seconds, attempt to refresh the item.
 
-In the response we see the extra 'W' (win) flag has been returned, signalling
+In the response we see the extra 'W' (win) flag has been returned, indicating
 to this client that it should recache the item. Any further clients will
 instead see a 'Z' flag, indicating a request has already been sent.
 
@@ -181,17 +177,16 @@ received.
 
 ```
 get request:
- mg foo svcR 30
+ mg foo v c R30\r\n
 response:
- VA WsvcR 0 999
-
- EN
+ VA 0 c999\r\n
+\r\n
 
 set request:
- ms foo SC 3 999
+ ms foo S3 C999
  new\r\n
 response:
- ST SC
+ ST\r\n
 ```
 
 ## Serve Stale
@@ -208,9 +203,9 @@ We use the meta delete command to mark an item as stale.
 
 ```
 request:
- md foo IT 30
+ md foo I T30\r\n
 response:
- DE IT
+ DE\r\n
 ```
 
 We also optionally change the TTL. In this instance stale data will be served
@@ -219,11 +214,10 @@ number.
 
 ```
 request:
- mg foo stcv
+ mg foo t c v
 response:
- VA WXstcv 4 29 777
+ VA 4 t29 c777 W X\r\n
  data\r\n
- EN
 ```
 
 The next metaget gets the 'W' flag, indicating it has rights to exclusively
@@ -239,10 +233,10 @@ via the 'I' flag with metaset.
 
 ```
 request:
- ms foo STCI 3 360 777
+ ms foo S3 T360 C777 I\r\n
  new\r\n
 response:
- ST STCI\r\n
+ ST\r\n
 ```
 
 The next metaget will continue to see the item as stale, with its previous
@@ -250,11 +244,10 @@ TTL and previous CAS:
 
 ```
 request:
- mg foo stcv
+ mg foo t c v\r\n
 response:
- VA Xstcv 3 25 778
+ VA 3 t25 c778 X\r\n
  new\r\n
- EN
 ```
 
 The CAS value must be _lower_ than the real CAS value for this to apply. Once
@@ -294,24 +287,24 @@ Metagets do not have a multi-key interface. Requesting many keys at once
 requires pipelining the commands:
 
 ```
-mg foo stv\r\nmg bar stv\r\nmg baz stv\r\n
+mg foo v\r\nmg bar v\r\nmg baz v\r\n
 ```
 
 Metaget will also not return the key by default. Clients should look for the
-"EN" code to count responses.
+response codes to count responses.
 
 It's possible to optimize fetching many keys by using the 'q' flag, which will
-hide the "EN" code. There is a problem with this: you can no longer
+hide the "EN" code on miss. There is a problem with this: you can no longer
 differentiate the responses to match item data to requested keys.
 
 There are two options for optimizing pipelined requests:
 
 ```
 request:
- mg foo stcvqk
+ mg foo t c v q k\r\n
 response:
- VA stcvqk 2 -1 2 foo
- hi
+ VA 2 s2 t-1 c2 kfoo\r\n
+ hi\r\n
 ```
 
 The 'k' flag will add the key as a token in the response. This works for `mg`,
@@ -328,27 +321,30 @@ likely the common use case.
 
 ```
 request:
- mg foo stcvqO OPAQUE
+ mg foo v q Oopaque\r\n
 response:
- VA stcvqO 2 -1 2 OPAQUE
- hi
+ VA 2 Oopaque\r\n
+ hi\r\n
 ```
 
-In this example the string "OPAQUE" is used as a token to make it stand out
-more in the response.
+In this example the string "opaque" is used as a token to make it stand out
+more in the response. This can be any (short) ascii string. A simple approach
+would be to simply count the number of outstanding requests, using numerics
+and resetting after receiving the responses. This keeps the numbers short,
+with some benefit from hex encoding if desired.
 
 Finally, it's still impossible to tell when all of the keys have been
 processed if they were all misses. There are two options:
 
 1) Send the final mg without the 'q' flag, which will add an EN response code.
 2) Use the `mn` meta no-op command. All this command does is respond with a
-bare EN code.
+bare MN code.
 
 ```
 request:
- mn
+ mn\r\n
 response:
- EN
+ MN\r\n
 ```
 
 Stick it at the end of a pipeline:
@@ -365,7 +361,7 @@ pipeline a bunch of sets together but don't want all of the "ST" code
 responses, pass the 'q' flag with it. If a set results in a code other than
 "ST" (ie; "EX" for a failed CAS), the response will still be returned.
 
-Any syntax errors will still result in a response as well.
+Any syntax errors will still result in a response as well (CLIENT_ERROR).
 
 ## Probabilistic Hot Cache
 
@@ -379,11 +375,10 @@ and how many seconds it's been since it was last hit. Lets combine these:
 
 ```
 request:
- mg foo svhl
+ mg foo v h l\r\n
 response:
- VA svhl 4 1 5
+ VA 4 h1 l5\r\n
  data\r\n
- EN
 ```
 
 Breaking down the flags:
@@ -417,11 +412,10 @@ intensive to deserialize, is to periodically revalidate items.
 
 ```
 request:
- mg foo svhlc
+ mg foo v h l c\r\n
 response:
- VA svhlc 4 1 5 500
+ VA 4 h1 l5 c500\r\n
  data\r\n
- EN
 ```
 
 This time we also request the CAS value. A client could schedule asynchronous
@@ -430,11 +424,12 @@ items without the value.
 
 ```
 request:
- mg foo c
+ mg foo c\r\n
 response:
- VA c 500
- EN
+ HD c500
 ```
+
+(the `HD` status code indicates no value is being received; only a header)
 
 In this case, we only care about finding if the CAS value is identical.
 
