@@ -12,14 +12,12 @@
 
 <!-- end toc -->
 
-Comprehensive documentation will be filled out over a couple days. If confused, come back in a bit :)
-
----
-
-Requires memcached 1.5.4 or higher. Requires `./configure --enable-extstore`
-during build time.
-
 Feature for extending memcached's memory space onto flash (or similar) storage.
+
+Built by default in 1.6.0 and higher.
+
+For memcached 1.5.4 or higher. Requires `./configure --enable-extstore`
+during build time. Older versions do not have this feature.
 
 ## Quick Start
 
@@ -46,14 +44,15 @@ You should also have flash storage. This will not work with rotational media.
 
 Grab the latest memcached.
 
-Build with: `./configure --enable-extstore && make && make test && sudo make install`
+Build with: `./configure && make && make test && sudo make install`
+(use `./configure --enable-extstore` if your version is earlier than 1.6.0)
 
 Use your normal startup options (-m -c, etc), and add:
 
-`-o ext_path=/path/to/a/datafile,ext_page_count=100`
+`-o ext_path=/path/to/a/datafile:5G`
 
-Pages have a default size of 64 megabytes, so set this by how much disk
-storage you wish to use.
+This initializes extstore with up to 5 gigabytes of storage. Storage is split
+internally into pages. By default pages have a size of 64 megabytes.
 
 ### How to tune it?
 
@@ -247,7 +246,6 @@ The effects are the same as documented above.
 
 See doc/storage.txt for API and some implementation details.
 See `memcached -h` for start arguments.
-Run `./configure --enable-extstore` to compile the feature in.
 
 Primary features:
  - very high speed. minimal CPU overhead.
@@ -289,9 +287,9 @@ Compaction however does require rewriting pages. More details of that is in doc/
 
 ## How do I use it?
 
-`-o ext_path=/data/file,ext_page_count=100` this is enough to get you started. See `memcached --help` for other options. This wiki will update with more details on what the options do, but most users should be able to use a minimal subset of options. If you have a very high performance setup, feel free to reach out and we can walk you through a configuration.
+`-o ext_path=/data/file:5G` this is enough to get you started. See `memcached --help` for other options. This wiki will update with more details on what the options do, but most users should be able to use a minimal subset of options. If you have a very high performance setup, feel free to reach out and we can walk you through a configuration.
 
-The above creates an external cache of 6.4 gigabytes (100 * 64 meg page size default). Due to how the shim works, you wil not be able to actually store 6.4 gigs due to fragmentation over time. Background jobs will attempt to keep fragmentation in check.
+The above creates an external cache of 5 gigabytes. Due to how the shim works, you wil not be able to actually store 5 gigabytes due to fragmentation over time. Background jobs will attempt to keep fragmentation in check.
 
 ## How safe is this really?
 
