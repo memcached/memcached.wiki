@@ -12,6 +12,11 @@
 
 <!-- end toc -->
 
+Memcached is supported on 32bit and 64bit x86 systems, as well as 32bit and
+64bit ARM platforms. It will also build and run on many other platforms, such
+as Sun, PowerPC. It runs on many operating systems (Linux, BSD's, various
+unix), but there is no official support for windows.
+
 ## Hardware Requirements
 
 Memcached is easy to spec out hardware for. In short, it is generally low on CPU usage, will take as much memory as you give it, and network usage will vary from mild to moderate, depending on the average size of your items.
