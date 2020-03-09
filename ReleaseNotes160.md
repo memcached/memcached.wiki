@@ -10,7 +10,7 @@ https://www.memcached.org/files/memcached-1.6.0.tar.gz
 
 1.6.0 brings significant new features and fixes to memcached.
 
-The extstore (https://memcached.org/extstore) system is now compiled by
+The external flash storage (https://memcached.org/extstore) system is now compiled by
 default. The system still requires some careful attention to run in a large
 production, but it is generally considered stable. We'll continue to improve
 the defaults incrementally. While it is compiled by default, it has to be
@@ -30,6 +30,10 @@ commands or updates. All users should use meta or text protocols.
 
 Finally, the network code has been refactored to allow automatic batching of
 response syscalls. IE: If you submit multiple get commands in the same TCP packet, memcached will tend to send the responses with a single syscall. Previously, especially for the binary protocol, all keys fetched would use separate syscalls for each response. The only time this wasn't true was for a text "multiget". See details in the MetaCommands wiki page for how to efficiently use pipelining.
+
+You don't need to do much pipelining to see significant benefit: averaging 1.5
+keys per syscall could reduce server CPU by up to 25% and latency by at least
+a few percent.
 
 With this change, many buffers that were statically assigned to connected
 clients are now only used on-demand. This reduces the amount of memory usaged
