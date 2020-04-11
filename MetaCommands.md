@@ -15,10 +15,10 @@
 
 # Memcached Text Protocol Meta Commands
 
-NOTE: This is presently an _experimental_ feature. Please experiment with the
-feature, but keep an eye on the release notes for significant protocol
-changes. After a short period we will stop making incompatible changes and
-only create additional flags or commands.
+NOTE: These commands are new. While at this point we don't expect to make
+incompatible changes, there is a small chance it could happen so please keep
+an eye on the release notes. If you use or have any issues with them, please
+let us know!
 
 Memcached has additional commands which are used to reduce bytes on the wire,
 reduce network roundtrips required for complex queries (such as anti-dogpiling
