@@ -55,7 +55,7 @@ Proto Recv-Q Send-Q Local Address           Foreign Address         State       
 tcp        0      0 127.0.0.1:11211         0.0.0.0:*               LISTEN      16079/memcached
 ```
 
-As you can see, `memcached` is listening using only UDP.
+As you can see, `memcached` is listening using only TCP.
 
 ### Firewall memcached servers
 
