@@ -46,7 +46,7 @@ The server does not care what your data looks like. Items are made up of a key, 
 
 A "memcached implementation" is partially in a client, and partially in a server. Clients understand how to choose which server to read or write to for an item, what to do when it cannot contact a server.
 
-The servers understand how store and fetch items. They also manage when to evict or reuse memory.
+The servers understand how to store and fetch items. They also manage when to evict or reuse memory.
 
 ### Servers are Disconnected From Each Other
 
