@@ -1,4 +1,5 @@
 ### Releases
+ * [[ReleaseNotes168]] 1.6.8 (2020-10-26)
  * [[ReleaseNotes167]] 1.6.7 (2020-9-4)
  * [[ReleaseNotes166]] 1.6.6 (2020-5-12)
  * [[ReleaseNotes165]] 1.6.5 (2020-4-13)
