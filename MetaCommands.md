@@ -15,10 +15,13 @@
 
 # Memcached Text Protocol Meta Commands
 
-NOTE: These commands are new. While at this point we don't expect to make
-incompatible changes, there is a small chance it could happen so please keep
-an eye on the release notes. If you use or have any issues with them, please
-let us know!
+NOTE: These commands are new. Please let us know if you run into any trouble
+with the API or the documentation! The meta protocol is no longer considered
+experimental, please give it a shot!
+
+NOTE: binary protocol is deprecated. meta protocol is cross-compatible with
+the text protocol, includes every feature the binary protocol had, and has
+many enhancements.
 
 Memcached has additional commands which are used to reduce bytes on the wire,
 reduce network roundtrips required for complex queries (such as anti-dogpiling
@@ -38,10 +41,10 @@ the new commands.
 Commands have a basic request/response headers which look like:
 ```
 set request:
- ms foo S2 T90 F1\r\n
+ ms foo 2 T90 F1\r\n
  hi\r\n
 response:
- ST\r\n
+ HD\r\n
 
 get request:
  mg foo t f v\r\n
@@ -54,7 +57,7 @@ delete request:
  md foo I\r\n
 
 response:
- DE\r\n
+ HD\r\n
 ```
 
 Commands are 2 characters, followed by key, flags, and tokens requested by
@@ -106,6 +109,33 @@ being stored.
 
 Others will be documented in protocol.txt
 
+## Binary Encoded Keys
+
+With meta protocol it is possible store and retrieve non-ascii keys. This can
+save RAM on servers if you have keys that are very long, but data that are
+very short. You can also store UTF8 strings this way.
+
+For example, your key may look like: "string-12345678910-9999313149" or
+"reallylongidentifierstringbecausewehavealotofthese-[ID number]. To save
+memory the string identifier can be encoded into a small number, and ID's can
+be 32bit or 64bit integers.
+
+In order to store/retrieve encoded keys, they must be BASE64 encoded. This
+adds some overhead on the network portion but typically extreme fast to encode
+or decode on modern hardware.
+
+```
+
+binary key set request: ("tesuto" in japanese characters)
+ ms 44OG44K544OI 2 b\r\n
+ hi\r\n
+
+ mg 44OG44K544OI b v k\r\n
+ VA 2 k44OG44K544OI\r\n
+ hi\r\n
+
+```
+
 ## Atomic Stampeding Herd Handling
 
 We can use the CAS value and some new flags to do stampeding herd (dogpiling)
@@ -139,8 +169,8 @@ response:
 ```
 
 The `Z` flag indicates to the client that a `W` flag has already been sent,
-and this is a special non-data item. The client may then retry, wait, or take
-a different approach.
+and this is a special non-data item. The client may then retry, wait, or try
+something else.
 
 This approach was done in the past by having clients race with
 an `add` command after a miss, using special response values, or so on. It is
@@ -183,10 +213,10 @@ response:
 \r\n
 
 set request:
- ms foo S3 C999
+ ms foo 3 C999
  new\r\n
 response:
- ST\r\n
+ HD\r\n
 ```
 
 ## Serve Stale
@@ -205,7 +235,7 @@ We use the meta delete command to mark an item as stale.
 request:
  md foo I T30\r\n
 response:
- DE\r\n
+ HD\r\n
 ```
 
 We also optionally change the TTL. In this instance stale data will be served
