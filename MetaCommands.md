@@ -131,7 +131,7 @@ binary key set request: ("tesuto" in japanese characters)
  hi\r\n
 
  mg 44OG44K544OI b v k\r\n
- VA 2 k44OG44K544OI\r\n
+ VA 2 k44OG44K544OI b\r\n
  hi\r\n
 
 ```
