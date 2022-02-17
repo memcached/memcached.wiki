@@ -78,6 +78,6 @@ updates, or restarting at a time when no changes are happening to the cache.
 #### FUTURE WORK
 
 This feature is presently incompatible with extstore. This should be resolved
-in the next version or two. Further additions to usability, safety, etc, will
+in the future. Further additions to usability, safety, etc, will
 be added based on feedback we receive.
 
