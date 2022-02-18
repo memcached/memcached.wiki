@@ -1,4 +1,4 @@
-## Memcached Builtin Proxy
+# Memcached Builtin Proxy
 
 ## What is it?
 
@@ -19,13 +19,13 @@ that would block you from using it, please let us know. The roadmap is long :)
 ## Quick Start
 
 Memcached's builtin proxy is under rapid development. If you are able to, use
-the current [next branch](https://github.com/memcached/memcached/tree/next)
+the [next branch](https://github.com/memcached/memcached/tree/next)
 and build from source. Otherwise, released versions 1.6.14 and higher have a
 usable version of the proxy included. Releases are cut from the `next` branch
 and should not be more than a month behind.
 
 A configuration flag is necessary to add the code:
-```
+```sh
 ./configure --enable-proxy
 make
 make test
@@ -33,7 +33,7 @@ make test
 
 If building from the `next` git branch, you will need to run a script to grab
 some vendored code (just Lua, at the moment):
-```
+```sh
 cd vendor/
 ./fetch.sh
 cd ..
@@ -49,7 +49,7 @@ are here: https://github.com/memcached/memcached-proxylibs - we will use the
 Get a copy of the `lib/simple.lua` file and create a data file like below:
 
 Save this as `example.lua`
-```
+```lua
 local s = require("simple")
 
 -- by default, sends "/foo/*" to "foo" and "/bar/*" to "bar"
@@ -85,7 +85,7 @@ The following commands are relevant for controlling memcached proxy
 - `stats proxy`: prints proxy-specific stats counters. Includes dynamically
   created counters from the lua configuration.
 
-` `watch proxycmds|proxyevents|proxyuser`: watch commands for streaming logs
+- `watch proxycmds|proxyevents|proxyuser`: watch commands for streaming logs
 specific to the proxy.
 
 - Sending a `SIGHUP` signal to memcached will cause the proxy to reload its
@@ -94,28 +94,29 @@ specific to the proxy.
 ## Features
 
 * Supports most of the text and meta protocols (noreply is not presently supported)
-* Dynamically configured pool configuration and route handling
-* Use of Lua coroutines allows straightforward configuration style
+* Dynamically configured pools and route handling
+* Use of Lua coroutines allows straightforward style
 * Pluggable key and distribution hashing algorithms
 * Reduces connections to backend servers
-* Able to selectively override commands, vs serve from local proxy
-* Design routes to precisely fit your needs via simple lua
-* Flexible topologies: Run as a sidecar client, a large border proxy, or run
+* Able to selectively override commands, or serve from memcached embedded in
+  the proxy
+* Design routes to precisely fit your needs via simple Lua
+* Flexible topologies: Run as a sidecar client, a large border proxy, or
   directly on an existing pool of servers
 * Fast: all performance critical code is still C. Performance and scalability
   will continue to improve over time.
 
 Many roadmapped features:
-* Ability to selectively serve data from the "local" cache daemon.
+* Ability to selectively serve data from the "local" cache
 * Expanded API for manipulating request data easily
 * Expanded performance modes (more backend connections for more scalability)
-* IO_URING integration (experimental support already exists)
-* TLS support for backend connections (frontend are supported)
+* `IO_URING` integration (experimental support already exists)
+* TLS support for backend connections (frontend are already supported)
 * See the [current work issue](https://github.com/memcached/memcached/issues/827) for detailed information
 
 ## Configuration API
 
-To load the configuration, a dedicated thread first compiles the lua code. Then calls the function `mcp_config_pools`, which loads all backends, collects them into pools, and returns a table holding all of the final pool objects. Once completed it will, for each worker thread, execute `mcp_config_routes`. This function is expected to set up route handling (code that matches requests to a pool), and sets the command hooks that memcached will call (ie; hooks on get, set, and so on).
+To load the configuration, a dedicated thread first compiles the Lua code. It then calls the function `mcp_config_pools`, which loads all backends, collects them into pools, and returns a table holding all of the final pool objects. Next, for each worker thread, they each execute `mcp_config_routes`. This function is expected to set up route handling (code that matches requests to a pool), and sets the command hooks that memcached will call (ie; hooks on get, set, and so on).
 
 The proxy flow starts by parsing a request (ie: `get foo`) and looking for a function hook for this command. If a hook exists, it will call the supplied function. If no hook exists, it will handle the request as though it were a normal memcached.
 
@@ -150,7 +151,7 @@ In this example, `new_route()` _returns a function_. This function has access to
 
 This should give you enough context to understand how the libraries in [the proxylibs repository](https://github.com/memcached/memcached-proxylibs) are implemented.
 
-- pools are special functions, when called in the same `function(r) end` format, they match a request to a specific backend server, pause the lua function, executes the command, then resumes the original lua function.
+- pools are special functions, when called in the same `function(r) end` format, they match a request to a specific backend server, pause the lua coroutine, executes the command, then resumes the original lua function.
 - Backends and pools do not have to be hard coded! Lua can load other lua files, parse data files, or you can make calls to a network service.
 - Since routes and pools use the same function prototype, you can route to a route just as easily as you can route to a pool. This lets us _compose_ routes, ie; "check the prefix of the key, then send to the next route, which checks for a command type, then sends to another route that checks a backup server on a miss, which finally sends to a pool".
 
@@ -164,22 +165,22 @@ Note: most functions have examples and extra documentation in [t/startfile.lua](
 
 Allowable from `mcp_config_pools` function:
 
-- mcp.backend()
-- mcp.pool()
-- mcp.add_stat()
-- mcp.backend_connect_timeout(seconds): time in fractional seconds to wait for a connection before retrying
-- mcp.backend_retry_timeout(seconds)
-- mcp.backend_read_timeout(seconds)
-- mcp.backend_failure_limit(seconds)
-- mcp.tcp_keepalive(bool): whether or not all new backends use TCP Keepalive
+- `mcp.backend()`
+- `mcp.pool()`
+- `mcp.add_stat()`
+- `mcp.backend_connect_timeout(seconds)`: time in fractional seconds to wait for a connection before retrying
+- `mcp.backend_retry_timeout(seconds)`
+- `mcp.backend_read_timeout(seconds)`
+- `mcp.backend_failure_limit(seconds)`
+- `mcp.tcp_keepalive(bool)`: whether or not all new backends use TCP Keepalive
 
 Allowable from `mcp_config_routes` function:
 
-- mcp.attach(CMD, function)
-- mcp.request()
-- mcp.log()
-- mcp.await()
-- mcp.stat()
+- `mcp.attach(CMD, function)`
+- `mcp.request()`
+- `mcp.log()`
+- `mcp.await()`
+- `mcp.stat()`
 
 ## Architecture
 
@@ -224,7 +225,7 @@ Future versions should allow multiple backend threads, with worker threads dedic
 
 * A request is received by memcached
 * The request is parsed
-* If a Lua hook exists for this command, the request is forwarded to the proxy engine, else it is executed like a normal memcached
+* If a proxy hook exists for this command, the request is forwarded to the proxy engine, else it is executed like a normal memcached
 * A Lua coroutine is created to handle the request, and the top level function assigned to the command hook is called
 * This function continues until the request is paired with a pool, at this point the _coroutine is yielded_ and pauses
 * Any key hashing and key distribution (ketama, jump, etc) code is executed and the request is matched to a backend server
@@ -241,3 +242,66 @@ In the case of `mcp.await` the flow is similar to above, except:
 * As the results are returned, they are gathered into a table and optionally checked against early-return conditions (ie; there are 3 pools but we only want the first HIT to be returned)
 
 This is useful for all manner of failover and replication scenarios where parallelism can reduce overall latency.
+
+---
+
+## FAQ
+
+#### Why Lua?
+
+I thought ya'll could use a break from YAML :) We use Lua and its
+extensibility like glue: nearly everyone has different methods of managing
+their configuration, and in most cases a simple lua script would be able to
+parse output from such services or talk to them directly. A handful of for
+loops and object reuses can remove tens of thousands of lines of generated
+configuration.
+
+For route handling our usage of Lua is more bold, but again it's simply glue.
+Configurations for routes will tend to be wide but shallow: just a couple
+small function calls based on the contents of the request, and then the
+request is handed back off to the C side. Object methods written in C further
+avoid copying strings/data to/from Lua for common operations.
+
+Since the proxy integrates with memcached's existing systems, we can (over
+time) ensure all large memory allocations are handled outside of Lua. The rest
+of the tiny allocations, if any, are tied to a coroutine and released
+immediately after the (typically under a millisecond) request/response.
+
+#### Why not LuaJIT?
+
+For half the answer to this, please see [Why lua?](#why-lua) - for loading
+configuration the performance difference isn't going to matter much. For route
+handling very little work is done from Lua, which will be reduced or removed
+as development continues.
+
+When development started LuaJIT had a much more rocky status. Also Lua 5.4 has
+a good number of language and performance improvements on its own.
+
+#### Why not use a mesh router?
+
+Memcached's proxy is not intended to replace a mesh router; its scope is much
+smaller and more performance focused. A mesh router may be highly confgurable,
+with broad support, but will be very slow. Caching services (and in this case
+a caching proxy) can be used to restore performance to a service migrated to a
+mesh router; for cost or practicality reasons.
+
+Many data queries don't or shouldn't go through a mesh router anyway. If you
+want to speed up access to data storage from an application implemented as an
+endpoint on a mesh router, a caching service is what sits behind that
+endpoint but before its actual data storage.
+
+#### What happens to in-flight requests on config reload?
+
+When the configuration is reloaded, `mcp_config_routes` gets called again.
+During this process routes are assembled into hooks and `mcp.attach()` is
+called with these top level hooks. Any time a request comes in these top level
+hooks are checked for their associated function.
+
+This means once a request fires off its hook, it is immune from configuration
+changes until it completes. Any new request coming in will see what's
+presently configured in a hook and get the new code even as older requests are
+being processed.
+
+This does mean you have to be careful with using global variables in Lua: we
+suggest the use of function closures for routes to avoid configurations
+clashing.
