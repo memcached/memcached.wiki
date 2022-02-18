@@ -123,7 +123,7 @@ The proxy flow starts by parsing a request (ie: `get foo`) and looking for a fun
 In lua, this looks like: `mcp.attach(mcp.CMD_GET, function)` - Functions are objects and can be passed as arguments. The function is called within a coroutine, which allows us to designs routes procedurally even if they have to make a network call in the middle of executing.
 
 The function is called with a prototype of:
-```
+```lua
 function(request)
 
 end
@@ -136,7 +136,7 @@ For any get command, we will return the above string to the client. This isn't v
 
 The way we recommend configuring routes are with _function closures_. In lua functions can be created capturing the environment they were created in. For example:
 
-```
+```lua
 function new_route()
   local res = "SERVER_ERROR no route\r\n"
   return function(r)
