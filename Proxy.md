@@ -9,10 +9,10 @@
 - [Architecture](#architecture)
     - [Request flow](#request-flow)
 - [FAQ](#faq)
-        - [Why Lua?](#why-lua)
-        - [Why not LuaJIT?](#why-not-luajit)
-        - [Why not use a mesh router?](#why-not-use-a-mesh-router)
-        - [What happens to in-flight requests on config reload?](#what-happens-to-inflight-requests-on-config-reload)
+    - [Why Lua?](#why-lua)
+    - [Why not LuaJIT?](#why-not-luajit)
+    - [Why not use a mesh router?](#why-not-use-a-mesh-router)
+    - [What happens to in-flight requests on config reload?](#what-happens-to-inflight-requests-on-config-reload)
 
 <!-- end toc 4 -->
 
