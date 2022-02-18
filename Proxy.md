@@ -1,0 +1,243 @@
+## Memcached Builtin Proxy
+
+## What is it?
+
+A proxy speaking the memcached text and meta protocols designed for managing
+clusters of memcached servers. It is fast, flexible, and trivial to build and
+deploy. Since it is built into memcached and scriptable using Lua (5.4), many
+topologies, tricks, and deployment options are possible.
+
+Most existing memcached proxies reflect the architecture of the companies
+which originally made them. With the internal proxy, the "route handlers" are
+small Lua functions which pass requests into pools of servers. This allows it
+to not only emulate most existing proxies, but adapt more closely to your own
+architecture as it grows.
+
+The proxy is functional but in an early stage. If you see something missing
+that would block you from using it, please let us know. The roadmap is long :)
+
+## Quick Start
+
+Memcached's builtin proxy is under rapid development. If you are able to, use
+the current [next branch](https://github.com/memcached/memcached/tree/next)
+and build from source. Otherwise, released versions 1.6.14 and higher have a
+usable version of the proxy included. Releases are cut from the `next` branch
+and should not be more than a month behind.
+
+A configuration flag is necessary to add the code:
+```
+./configure --enable-proxy
+make
+make test
+```
+
+If building from the `next` git branch, you will need to run a script to grab
+some vendored code (just Lua, at the moment):
+```
+cd vendor/
+./fetch.sh
+cd ..
+./configure --enable-proxy
+make
+make test
+```
+
+You will need a route library to configure the proxy. Libraries and examples
+are here: https://github.com/memcached/memcached-proxylibs - we will use the
+`simple` library in this document.
+
+Get a copy of the `lib/simple.lua` file and create a data file like below:
+
+Save this as `example.lua`
+```
+local s = require("simple")
+
+-- by default, sends "/foo/*" to "foo" and "/bar/*" to "bar"
+s.pool{
+    name = "foo",
+    backends = {"127.0.0.1:11212", "127.0.0.1:11213"},
+}
+
+s.pool{
+    name = "bar",
+    backends = {"127.0.0.1:11214", "127.0.0.1:11215"},
+}
+```
+
+You may need to adjust the `require` line to give the full path to where
+`simple.lua` was downloaded.
+
+Now, start the proxy:
+`memcached -o proxy_config=./example.lua`
+
+You can route commands to the specified pools by adding "/foo/" or "/bar/" to
+the key, ie:
+
+`get /foo/a\r\n` or `get /foo/someotherkey\r\n`
+
+The path is stripped from the key before being sent to the next memcached
+daemon.
+
+## Commands
+
+The following commands are relevant for controlling memcached proxy
+
+- `stats proxy`: prints proxy-specific stats counters. Includes dynamically
+  created counters from the lua configuration.
+
+` `watch proxycmds|proxyevents|proxyuser`: watch commands for streaming logs
+specific to the proxy.
+
+- Sending a `SIGHUP` signal to memcached will cause the proxy to reload its
+  configuration.
+
+## Features
+
+* Supports most of the text and meta protocols (noreply is not presently supported)
+* Dynamically configured pool configuration and route handling
+* Use of Lua coroutines allows straightforward configuration style
+* Pluggable key and distribution hashing algorithms
+* Reduces connections to backend servers
+* Able to selectively override commands, vs serve from local proxy
+* Design routes to precisely fit your needs via simple lua
+* Flexible topologies: Run as a sidecar client, a large border proxy, or run
+  directly on an existing pool of servers
+* Fast: all performance critical code is still C. Performance and scalability
+  will continue to improve over time.
+
+Many roadmapped features:
+* Ability to selectively serve data from the "local" cache daemon.
+* Expanded API for manipulating request data easily
+* Expanded performance modes (more backend connections for more scalability)
+* IO_URING integration (experimental support already exists)
+* TLS support for backend connections (frontend are supported)
+* See the [current work issue](https://github.com/memcached/memcached/issues/827) for detailed information
+
+## Configuration API
+
+To load the configuration, a dedicated thread first compiles the lua code. Then calls the function `mcp_config_pools`, which loads all backends, collects them into pools, and returns a table holding all of the final pool objects. Once completed it will, for each worker thread, execute `mcp_config_routes`. This function is expected to set up route handling (code that matches requests to a pool), and sets the command hooks that memcached will call (ie; hooks on get, set, and so on).
+
+The proxy flow starts by parsing a request (ie: `get foo`) and looking for a function hook for this command. If a hook exists, it will call the supplied function. If no hook exists, it will handle the request as though it were a normal memcached.
+
+In lua, this looks like: `mcp.attach(mcp.CMD_GET, function)` - Functions are objects and can be passed as arguments. The function is called within a coroutine, which allows us to designs routes procedurally even if they have to make a network call in the middle of executing.
+
+The function is called with a prototype of:
+```
+function(request)
+
+end
+```
+
+The most basic example of a valid route would be:
+`mcp.attach(mcp.CMD_GET, function(r) return "SERVER_ERROR no route\r\n" end)`
+
+For any get command, we will return the above string to the client. This isn't very useful as-is. We want to test the key and send the command to a specific backend pool; but the function only takes a request object. How are routes actually built?
+
+The way we recommend configuring routes are with _function closures_. In lua functions can be created capturing the environment they were created in. For example:
+
+```
+function new_route()
+  local res = "SERVER_ERROR no route\r\n"
+  return function(r)
+    return res
+  end
+end
+
+mcp.attach(mcp.CMD_GET, new_route())
+```
+
+In this example, `new_route()` _returns a function_. This function has access to the environment (`local res = `) of its parent. When proxy calls the `CMD_GET` hook, it's calling the function that was returned by `new_route()`, not `new_route()` itself. This function uselessly returns a string.
+
+This should give you enough context to understand how the libraries in [the proxylibs repository](https://github.com/memcached/memcached-proxylibs) are implemented.
+
+- pools are special functions, when called in the same `function(r) end` format, they match a request to a specific backend server, pause the lua function, executes the command, then resumes the original lua function.
+- Backends and pools do not have to be hard coded! Lua can load other lua files, parse data files, or you can make calls to a network service.
+- Since routes and pools use the same function prototype, you can route to a route just as easily as you can route to a pool. This lets us _compose_ routes, ie; "check the prefix of the key, then send to the next route, which checks for a command type, then sends to another route that checks a backup server on a miss, which finally sends to a pool".
+
+Since we have a real programming language for both configuration and the routes themselves, we can write loops around patterns and keep the configuration short.
+
+---
+
+### API documentation
+
+Note: most functions have examples and extra documentation in [t/startfile.lua](https://github.com/memcached/memcached/blob/next/t/startfile.lua)
+
+Allowable from `mcp_config_pools` function:
+
+- mcp.backend()
+- mcp.pool()
+- mcp.add_stat()
+- mcp.backend_connect_timeout(seconds): time in fractional seconds to wait for a connection before retrying
+- mcp.backend_retry_timeout(seconds)
+- mcp.backend_read_timeout(seconds)
+- mcp.backend_failure_limit(seconds)
+- mcp.tcp_keepalive(bool): whether or not all new backends use TCP Keepalive
+
+Allowable from `mcp_config_routes` function:
+
+- mcp.attach(CMD, function)
+- mcp.request()
+- mcp.log()
+- mcp.await()
+- mcp.stat()
+
+## Architecture
+
+```
++-----------------+
+|Client Connection|
++--------+--------+
+         |
+         |
+  +------v--------+
+  |               |
+  | Accept Thread |
+  |               |
+  +---+-----------+---+---------------+
+      |               |               |
+      |               |               |
+      |               |               |
+   +--v---------+  +--v---------+  +--v---------+
+   | Worker     |  | Worker     |  | Worker     |
+ +->            |  |            |  |            |
+ | | Proxy Lua  |  | Proxy Lua  |  | Proxy Lua  |
+ | +------------+  +-----------++  +------+-----+
+ |                             |          |
+ |                             |          |
+ |                             |          |
+++-----------------------+    +v----------v--+
+|Lua Configuration Thread|    |Backend Thread|
++------------------------+    +--------------+
+```
+
+Above is a partial architecture of threads in a memcached daemon. The accept and worker threads are the same as a normal instance. When the proxy is enabled, each worker thread gets a dedicated Lua VM for processing route handlers.
+
+A separate Lua configuration thread processes the config file, executes `mcp_config_pools` and creates all of the backend and pool objects. It then copies the configuration to each worker VM. The worker VM's each execute `mcp_config_routes` on load; it is important to keep this function light, though this limitation will be removed in future versions.
+
+As requests are generated from the proxy for backend servers, they are handed off to a dedicated thread which owns the backend TCP sockets. This thread batches requests, executes them, and ships back the responses. There is no Lua VM or any Lua executed on this backend thread. Each backend has a single TCP connection managed by this thread.
+
+Future versions should allow multiple backend threads, with worker threads dedicated to each one. There will also be a mode where each worker thread will manage backend connections itself. In this case there will be as many backend sockets as there are worker threads.
+
+---
+
+### Request flow
+
+* A request is received by memcached
+* The request is parsed
+* If a Lua hook exists for this command, the request is forwarded to the proxy engine, else it is executed like a normal memcached
+* A Lua coroutine is created to handle the request, and the top level function assigned to the command hook is called
+* This function continues until the request is paired with a pool, at this point the _coroutine is yielded_ and pauses
+* Any key hashing and key distribution (ketama, jump, etc) code is executed and the request is matched to a backend server
+* The request/backend pair is forwarded to the backend thread for processing
+* Once the response is parsed it is shipped back to the original worker thread
+* The worker thread _resumes the coroutine_ where it left off
+* If the response is return to the top level function, execution stops and the response is sent back to the client
+
+Almost all of the actual processing is done outside of Lua, with Lua used to primarily manage configuration as code.
+
+In the case of `mcp.await` the flow is similar to above, except:
+* `mcp.await(r, pools, count, option)` is called against a set of pools, with optional conditions allowing it to return early
+* It splits the request into multiple request/backend pairs and forwards all of them to the backend thread for processing
+* As the results are returned, they are gathered into a table and optionally checked against early-return conditions (ie; there are 3 pools but we only want the first HIT to be returned)
+
+This is useful for all manner of failover and replication scenarios where parallelism can reduce overall latency.

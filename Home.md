@@ -23,6 +23,7 @@ Your friendly neighborhood memory cache daemon.
 
  * [[Configuring a Server|ConfiguringServer]]
  * [[Configuring a Client|ConfiguringClient]]
+ * [[Building proxy|Proxy]]
  * [[External flash storage|Extstore]]
  * [[TLS support|TLS]]
  * [[Restarting without losing cache|WarmRestart]]
