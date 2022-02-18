@@ -1,5 +1,21 @@
 # Memcached Builtin Proxy
 
+- [What is it?](#what-is-it)
+- [Quick Start](#quick-start)
+- [Commands](#commands)
+- [Features](#features)
+- [Configuration API](#configuration-api)
+    - [API documentation](#api-documentation)
+- [Architecture](#architecture)
+    - [Request flow](#request-flow)
+- [FAQ](#faq)
+        - [Why Lua?](#why-lua)
+        - [Why not LuaJIT?](#why-not-luajit)
+        - [Why not use a mesh router?](#why-not-use-a-mesh-router)
+        - [What happens to in-flight requests on config reload?](#what-happens-to-inflight-requests-on-config-reload)
+
+<!-- end toc 4 -->
+
 ## What is it?
 
 A proxy speaking the memcached text and meta protocols designed for managing
