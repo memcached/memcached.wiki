@@ -2,6 +2,7 @@
 
 - [What is it?](#what-is-it)
 - [Quick Start](#quick-start)
+- [Status](#status)
 - [Commands](#commands)
 - [Features](#features)
 - [Configuration API](#configuration-api)
@@ -93,6 +94,13 @@ the key, ie:
 
 The path is stripped from the key before being sent to the next memcached
 daemon.
+
+## Status
+
+The API and interfaces are subject to change, please keep an eye on commits
+and the work log. That said we don't expect large changes to the core concepts
+at this point and most updates are small iterations or additional commands and
+features.
 
 ## Commands
 
