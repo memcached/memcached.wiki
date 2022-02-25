@@ -189,9 +189,23 @@ Note: most functions have examples and extra documentation in [t/startfile.lua](
 
 Allowable from `mcp_config_pools` function:
 
-- `mcp.backend()`
-- `mcp.pool()`
-- `mcp.add_stat()`
+- `mcp.backend(label, hostname|ip, port)`: Creates a backend object. Does
+  nothing on its own, must be added to an array and passed to `mcp.pool`. The
+`label` argument is to help the proxy uniquely identify a backend object.
+`name` is the hostname or IP address of the server, though IP addresses are
+strongly recommended as of this writing since DNS lookups can cause
+performance issues. `port` is the service port the server is listening on.
+  The `label` of a backend is used to help configuration reloads. During
+reload, all backend objects may get re-created by the same code, but the proxy
+checks the label to see if the backend object has actually changed or not
+first.
+
+- `mcp.pool(backend_list, options_table)`: Creates a pool object out of a list
+  of backend objects and a set of options. For current examples please see [t/startfile.lua](https://github.com/memcached/memcached/blob/next/t/startfile.lua). Here we may configure the key distribution method (ie; a ring hash, ketama, etc), the key hashing method, filter the key, and so on. Third party models may be used to implement specialized key hashing or distribution algorithms for backwards compatibility.
+
+- `mcp.add_stat(number, label)`: Creates a fast custom counter, which are
+  viewable via the `stats proxy` command. Use a unique constant number for the
+`number` argument, and a descriptive text for `label`.
 - `mcp.backend_connect_timeout(seconds)`: time in fractional seconds to wait for a connection before retrying
 - `mcp.backend_retry_timeout(seconds)`
 - `mcp.backend_read_timeout(seconds)`
@@ -202,9 +216,11 @@ Allowable from `mcp_config_routes` function:
 
 - `mcp.attach(CMD, function)`
 - `mcp.request()`
-- `mcp.log()`
-- `mcp.await()`
-- `mcp.stat()`
+- `mcp.log(message)`: ships text `message` to a log stream viewable via `watch proxyuser`
+- `mcp.await(request, pools, limit, mode)`:
+- `mcp.stat(number, change)`: Given an index number created from
+  `mcp.add_stat`, adds the integer `change` to that value. Value may be
+positive or negative.
 
 ## Architecture
 
