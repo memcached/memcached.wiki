@@ -219,8 +219,19 @@ Allowable from `mcp_config_routes` function:
 - `mcp.log(message)`: ships text `message` to a log stream viewable via `watch proxyuser`
 - `mcp.await(request, pools, limit, mode)`:
 - `mcp.stat(number, change)`: Given an index number created from
-  `mcp.add_stat`, adds the integer `change` to that value. Value may be
+  `mcp.add_stat`, adds the integer `change` to that counter. `change` may be
 positive or negative.
+
+Object methods:
+
+(missing lots of documented methods right now)
+
+request objects:
+- `request:key()`: returns the key from the parsed request object
+
+response objects:
+- `resp:hit()`: whether a request was a successful hit, if that makes sense
+  from the original request.
 
 ## Architecture
 
