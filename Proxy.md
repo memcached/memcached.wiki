@@ -217,7 +217,21 @@ Allowable from `mcp_config_routes` function:
 - `mcp.attach(CMD, function)`
 - `mcp.request()`
 - `mcp.log(message)`: ships text `message` to a log stream viewable via `watch proxyuser`
-- `mcp.await(request, pools, limit, mode)`:
+
+- `mcp.await(request, pools, limit, mode)`: Takes a `request` object and sends
+  it once to each pool in the `pools` argument. With just the request and
+pools arguments, `await` will gather all responses/errors for each pool and
+return a table of result objects. If the optional `limit` is added, `await`
+will return early as soon as `limit` "good" requests are seen. "good" in this
+case means a non-error and non-MISS condition. Further `mode` can be
+specified, which changes the conditions `limit` is checked against:
+`mcp.AWAIT_GOOD`: default mode, non-error and non-miss. `mcp.AWAIT_ANY`:
+responses of any type (errors, hits, misses, etc). `mcp.AWAIT_OK`: any
+non-error, hit or miss. `mcp.AWAIT_FIRST`: Only returns the response from the first pool in
+`pools`, regardless of status.
+  - If `await` returns early, the rest of the requests will still execute in
+    the background but their responses will be dropped.
+
 - `mcp.stat(number, change)`: Given an index number created from
   `mcp.add_stat`, adds the integer `change` to that counter. `change` may be
 positive or negative.
