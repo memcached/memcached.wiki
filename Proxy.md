@@ -223,6 +223,17 @@ portion of a set style request. `value` may also be a response object, the
 proxy will internally copy the response value into the new object instead of
 needing to copy through lua.
 - `mcp.log(message)`: ships text `message` to a log stream viewable via `watch proxyuser`
+- `mcp.log_req(request, response, detail)`: Produces detailed log line into
+  `watch proxyreqs` stream by comparing the supplied request and response
+objects. `detail` is a string that is also passed to the log entry.
+- `mcp.log_reqsample(milliseconds, rate, allerrors, request, response,
+  detail)`: This function allows conditionally logging detailed request logs,
+same as `mcp.log_req`. `request`, `response`, and `detail` are the same.
+`milliseconds`, if non-zero, will log all requests which took longer than this
+limit to get a result. `rate`, if non-zero, will log an average of "one in
+every `rate`" requests, allowing random sampling. `allerrors`, if `true`, will
+always generate a log line if an error was generated instead of a typical
+response (ie; backend down, malformed request/response, etc).
 
 - `mcp.await(request, pools, limit, mode)`: Takes a `request` object and sends
   it once to each pool in the `pools` argument. With just the request and
