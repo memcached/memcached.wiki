@@ -70,12 +70,12 @@ Save this as `example.lua`
 local s = require("simple")
 
 -- by default, sends "/foo/*" to "foo" and "/bar/*" to "bar"
-s.pool{
+pool{
     name = "foo",
     backends = {"127.0.0.1:11212", "127.0.0.1:11213"},
 }
 
-s.pool{
+pool{
     name = "bar",
     backends = {"127.0.0.1:11214", "127.0.0.1:11215"},
 }
@@ -86,6 +86,9 @@ You may need to adjust the `require` line to give the full path to where
 
 Now, start the proxy:
 `memcached -o proxy_config=./example.lua`
+
+You may also specify the path to `simple.lua` via environemtn variables:
+`LUA_PATH="/path/to/simple/?.lua" ./memcached -o proxy_config=./example.lua`
 
 You can route commands to the specified pools by adding "/foo/" or "/bar/" to
 the key, ie:
@@ -117,23 +120,23 @@ specific to the proxy.
 
 ## Features
 
-* Supports most of the text and meta protocols (noreply is not presently supported)
+* Supports most of the text and meta protocols
 * Dynamically configured pools and route handling
-* Use of Lua coroutines allows straightforward style
 * Pluggable key and distribution hashing algorithms
 * Reduces connections to backend servers
+* Use of Lua coroutines allows procedural programming style
 * Able to selectively override commands, or serve from memcached embedded in
   the proxy
 * Design routes to precisely fit your needs via simple Lua
 * Flexible topologies: Run as a sidecar client, a large border proxy, or
   directly on an existing pool of servers
-* Fast: all performance critical code is still C. Performance and scalability
-  will continue to improve over time.
+* Fast: all performance critical code is still C. Minimal Lua is executed for
+  routing requests to backends.
 
 Many roadmapped features:
 * Ability to selectively serve data from the "local" cache
 * Expanded API for manipulating request data easily
-* Expanded performance modes (more backend connections for more scalability)
+* Expanded performance modes (ie more backend connections for more scalability)
 * `IO_URING` integration (experimental support already exists)
 * TLS support for backend connections (frontend are already supported)
 * See the [current work issue](https://github.com/memcached/memcached/issues/827) for detailed information
@@ -258,10 +261,38 @@ Object methods:
 
 request objects:
 - `request:key()`: returns the key from the parsed request object
+- `request:ltrimkey("string")`: removes "string" from the left side of the key.
+- `request:rtrimkey("string")`: removes "string" from the right side of the key.
+- `request:ntokens()`: the total number of arguments in the request
+- `request:token(n, "token")`: fetches or replaces a token at this position in
+  the request. If a blank ("") is passed as the second argument the token is
+removed. This can be used, for example, to see or replace the TTL part of a SET
+request.
+- `request:vlen()`: length in bytes of the value attached to this request
+- `request:has_flag('F')`: for use with [[meta|MetaCommands]], a fast function
+  for testing if a flag exists in the request string.
+- `request:flag_token("F", "Freplacement")`: for use with
+  [[meta|MetaCommands]], a fast function for finding and modifying a request
+line. Returns `(exists, previous_token)`, a bool on if the flag exists, and if
+the flag has a token attached it will be returned in `previous_token`. If a
+second argument is passed, it will be used to replace the flag and/or token
+argument in the request. A blank ("") value will remove the flag entirely.
+NOTE: If you run this command repeatedly on the same token, it will not return
+previously updated values. This behavior may change in the future.
 
 response objects:
 - `resp:hit()`: whether a request was a successful hit, if that makes sense
   from the original request.
+- `resp:ok()`: whether a request was successfully executed to the backend.
+  For GET requests, both HIT and MISS are OK.
+- `resp:line()`: for use with [[meta|MetaCommands]], returns the full
+  response header line.
+- `resp:code()`: the response code. Common codes are:
+  - `mcp.MCMC_CODE_OK`
+  - `mcp.MCMC_CODE_STORED`
+  - `mcp.MCMC_CODE_EXISTS`
+  - `mcp.MCMC_CODE_MISS`
+  -  TODO: document the rest.
 
 ## Architecture
 
@@ -374,7 +405,7 @@ endpoint but before its actual data storage.
 #### What happens to in-flight requests on config reload?
 
 When the configuration is reloaded, `mcp_config_routes` gets called again.
-During this process routes are assembled into hooks and `mcp.attach()` is
+During this process routes are assembled into functions and `mcp.attach()` is
 called with these top level hooks. Any time a request comes in these top level
 hooks are checked for their associated function.
 
