@@ -250,6 +250,8 @@ specified, which changes the conditions `limit` is checked against. If `await` r
   - `mcp.AWAIT_ANY`: responses of any type (errors, hits, misses, etc). 
   - `mcp.AWAIT_OK`: any non-error, hit or miss. 
   - `mcp.AWAIT_FIRST`: Only returns the response from the first pool in `pools`, regardless of status.
+  - `mcp.AWAIT_FASTGOOD`: Return immediately on first HIT, else return after N non-errors.
+  - `mcp.AWAIT_BACKGROUND`: Immediately returns an empty table, executes requests fully asynchronously.
 
 - `mcp.stat(number, change)`: Given an index number created from
   `mcp.add_stat`, adds the integer `change` to that counter. `change` may be
@@ -261,8 +263,8 @@ Object methods:
 
 request objects:
 - `request:key()`: returns the key from the parsed request object
-- `request:ltrimkey("string")`: removes "string" from the left side of the key.
-- `request:rtrimkey("string")`: removes "string" from the right side of the key.
+- `request:ltrimkey(number)`: removes number characters from the left side of the key.
+- `request:rtrimkey(number)`: removes number characters from the right side of the key.
 - `request:ntokens()`: the total number of arguments in the request
 - `request:token(n, "token")`: fetches or replaces a token at this position in
   the request. If a blank ("") is passed as the second argument the token is
