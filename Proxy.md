@@ -195,8 +195,7 @@ performance issues. `port` is the service port the server is listening on.
   The `label` of a backend gives it a unique cache id. If a backend has the
 same label and options during reload, the underlying connections are reused.
 
-- `mcp.backend({ table })`: An expanded form of describing a backend object.
-  This form allows overriding global settings on a per-backend basis. The
+- `mcp.backend({ key = "string", key = true, key = 5 })`: An expanded form of describing a backend object. This form allows overriding global settings on a per-backend basis. The
 following options are accepted:
   - `label (string)`: Same as the label noted above.
   - `host (string)`: Same as the hostname|ip argument noted above.
@@ -214,16 +213,57 @@ following options are accepted:
     in immediate failure (`SERVER_ERROR backend failure`)
 
 - `mcp.pool(backend_list, options_table)`: Creates a pool object out of a list
-  of backend objects and a set of options. For current examples please see [t/startfile.lua](https://github.com/memcached/memcached/blob/next/t/startfile.lua). Here we may configure the key distribution method (ie; a ring hash, ketama, etc), the key hashing method, filter the key, and so on. Third party models may be used to implement specialized key hashing or distribution algorithms for backwards compatibility.
-
+  of objects, configured by an options table. The following options are
+accepted:
+  - `iothread (boolean, def: true)`: If true, backends listed in this pool use
+    a shared thread for IO access, reducing TCP connections. If false, each
+memcached worker thread maintains its own backend TCP socket for this pool.
+[TODO: add anchor for details]
+  - `beprefix (string)`: If supplied this prefix will be added to the lables
+    of all specified backends. This means this pool object will get unique TCP
+sockets for its backends. Usable for dedicating different sockets for
+different purposes (gets vs sets).
+  - `seed (string)`: A string to "seed" the hash algorithm for this pool. If
+    two pools are created with the same backends, but different seeds, they
+will distribute keys differently to the backends.
+  - `filter (string)`: See also `filter_conf`. This allows directing sets of
+    related keys onto the same backend nodes, improving batch performance.
+    - If "stop": Will hash only the first part of a key until the configured
+      stop text. IE, a three character string like '|#|'
+    - If "tags": Will hash only the parts of a key between two given
+      characters. IE, "{}" or "$$"
+  - `filter_conf (string)`: Configuration for the requested key hash `filter`
+    type.
+  - `hash (object)`: Allows overriding the hash algorithm used by the key
+    distribution algorithm to map keys onto servers (TODO: docs)
+  - `dist (object)`: Allows overriding the key distribution algorithm (TODO:
+    docs)
+  
 - `mcp.add_stat(number, label)`: Creates a fast custom counter, which are
   viewable via the `stats proxy` command. Use a unique constant number for the
 `number` argument, and a descriptive text for `label`.
-- `mcp.backend_connect_timeout(seconds)`: time in fractional seconds to wait for a connection before retrying
-- `mcp.backend_retry_timeout(seconds)`
-- `mcp.backend_read_timeout(seconds)`
-- `mcp.backend_failure_limit(seconds)`
-- `mcp.tcp_keepalive(bool)`: whether or not all new backends use TCP Keepalive
+- `mcp.backend_connect_timeout(seconds)`: Time in fractional seconds to wait for a connection before retrying
+- `mcp.backend_retry_waittime(seconds)`: Time in whole seconds for waiting
+  before attempting to make a new connection after a backend has reached the
+  failure limit and been marked bad.
+- `mcp.backend_read_timeout(seconds)`: Time in fractional seconds to wait for
+  a read response once writing requests to a backend.
+- `mcp.backend_failure_limit(seconds)`: Number of times a backend can fail to
+  properly connect and validate in a row before being marked as bad.
+- `mcp.tcp_keepalive(bool)`: Whether or not all new backends use TCP Keepalive
+- `mcp.active_req_limit(count)`: Fast fail if more than this many requests are
+  actively being processed at once.
+- `mcp.buffer_memory_limit(kilobytes)`: Fast fail if more than roughly this
+  many kilobytes are actively in use by requests for request or response value
+  buffers.
+- `mcp.backend_flap_time(seconds)`: Number of seconds a backend must be held
+  open without errors or else it is considered to be flapping. (TODO: docs)
+- `mcp.backend_flap_backoff_ramp(seconds)`: A small fractional second value.
+  It is multiplied into `retry_waittime` by the number of times it has
+  flapped, providing a backoff for how often to retry unhealthy servers.
+- `mcp.backend_flap_backoff_max(seconds)`: Maximum number of whole seconds to
+  wait before retrying a flapping server. Ensures servers with ephemeral
+  issues are occasionally brought back in a reasonable timeframe.
 
 Allowable from `mcp_config_routes` function:
 
