@@ -201,7 +201,7 @@ following options are accepted:
   - `label (string)`: Same as the label noted above.
   - `host (string)`: Same as the hostname|ip argument noted above.
   - `port (number)`: Same as above.
-  - `tcpkeepalive (boolean)`: Overrides the global setting.
+  - `tcpkeepalive (boolean)`: Overrides the global `mcp.tcp_keepalive`
   - `failurelimit (count)`: Overrides global `mcp.backend_failure_limit`
   - `connecttimeout (seconds)`: Overrides global `mcp.backend_connect_timeout`
   - `retrywaittime (seconds)`: Overrides global `mcp.backend_retry_waittime`
