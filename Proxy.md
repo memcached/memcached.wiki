@@ -129,11 +129,17 @@ specific to the proxy.
 * Fast: all performance critical code is still C. Minimal Lua is executed for
   routing requests to backends.
 
-Many roadmapped features:
+Roadmapped features:
 * Expanded API for manipulating request data easily
 * TLS support for backend connections (frontend TLS is already supported)
 * More peformance and pluggability
 * etc.
+
+---
+
+### Example sections and discussion.
+
+---
 
 ## Configuration API
 
@@ -346,6 +352,16 @@ response objects:
   - `mcp.MCMC_CODE_MISS`
   -  TODO: document the rest.
 
+---
+
+### Pluggable key hashing
+
+---
+
+### Pluggable key distribution
+
+---
+
 ## Architecture
 
 ```
@@ -375,6 +391,8 @@ response objects:
 +------------------------+    +--------------+
 ```
 
+TODO: replace with list of high level components.
+
 Above is a partial architecture of threads in a memcached daemon. The accept and worker threads are the same as a normal instance. When the proxy is enabled, each worker thread gets a dedicated Lua VM for processing route handlers.
 
 A separate Lua configuration thread processes the config file, executes `mcp_config_pools` and creates all of the backend and pool objects. It then copies the configuration to each worker VM. The worker VM's each execute `mcp_config_routes` on load; it is important to keep this function light, though this limitation will be removed in future versions.
@@ -382,6 +400,29 @@ A separate Lua configuration thread processes the config file, executes `mcp_con
 As requests are generated from the proxy for backend servers, they are handed off to a dedicated thread which owns the backend TCP sockets. This thread batches requests, executes them, and ships back the responses. There is no Lua VM or any Lua executed on this backend thread. Each backend has a single TCP connection managed by this thread.
 
 Future versions should allow multiple backend threads, with worker threads dedicated to each one. There will also be a mode where each worker thread will manage backend connections itself. In this case there will be as many backend sockets as there are worker threads.
+
+---
+
+### Request Processing
+
+- BG thread
+- WIO
+
+---
+
+### Client and backend request batching
+
+---
+
+### Backend connection failure detection
+
+---
+
+### Configuration reload
+
+---
+
+### Backend and Pool object management
 
 ---
 
