@@ -30,14 +30,11 @@ small Lua functions which pass requests into pools of servers. This allows it
 to not only emulate most existing proxies, but adapt more closely to your own
 architecture as it grows.
 
-The proxy is functional but in an early stage. If you see something missing
-that would block you from using it, please let us know. The roadmap is long :)
-
 ## Quick Start
 
 Memcached's builtin proxy is under rapid development. If you are able to, use
 the [next branch](https://github.com/memcached/memcached/tree/next)
-and build from source. Otherwise, released versions 1.6.14 and higher have a
+and build from source. Otherwise, released versions 1.6.21 and higher have a
 usable version of the proxy included. Releases are cut from the `next` branch
 and should not be more than a month behind.
 
@@ -100,10 +97,9 @@ daemon.
 
 ## Status
 
-The API and interfaces are subject to change, please keep an eye on commits
-and the work log. That said we don't expect large changes to the core concepts
-at this point and most updates are small iterations or additional commands and
-features.
+At this stage API functions are mostly stable, but are still subject to
+occasional change. Most changes in functionality will be either additions or
+with a backwards-compatible deprecation cycle.
 
 ## Commands
 
@@ -112,11 +108,11 @@ The following commands are relevant for controlling memcached proxy
 - `stats proxy`: prints proxy-specific stats counters. Includes dynamically
   created counters from the lua configuration.
 
-- `watch proxycmds|proxyevents|proxyuser`: watch commands for streaming logs
+- `watch proxyreqs|proxyevents|proxyuser`: watch commands for streaming logs
 specific to the proxy.
 
 - Sending a `SIGHUP` signal to memcached will cause the proxy to reload its
-  configuration.
+  configuration. This does not interrupt active traffic.
 
 ## Features
 
@@ -134,12 +130,10 @@ specific to the proxy.
   routing requests to backends.
 
 Many roadmapped features:
-* Ability to selectively serve data from the "local" cache
 * Expanded API for manipulating request data easily
-* Expanded performance modes (ie more backend connections for more scalability)
-* `IO_URING` integration (experimental support already exists)
-* TLS support for backend connections (frontend are already supported)
-* See the [current work issue](https://github.com/memcached/memcached/issues/827) for detailed information
+* TLS support for backend connections (frontend TLS is already supported)
+* More peformance and pluggability
+* etc.
 
 ## Configuration API
 
