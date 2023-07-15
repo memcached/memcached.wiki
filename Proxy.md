@@ -192,10 +192,26 @@ Allowable from `mcp_config_pools` function:
 `name` is the hostname or IP address of the server, though IP addresses are
 strongly recommended as of this writing since DNS lookups can cause
 performance issues. `port` is the service port the server is listening on.
-  The `label` of a backend is used to help configuration reloads. During
-reload, all backend objects may get re-created by the same code, but the proxy
-checks the label to see if the backend object has actually changed or not
-first.
+  The `label` of a backend gives it a unique cache id. If a backend has the
+same label and options during reload, the underlying connections are reused.
+
+- `mcp.backend({ table })`: An expanded form of describing a backend object.
+  This form allows overriding global settings on a per-backend basis. The
+following options are accepted:
+  - `label (string)`: Same as the label noted above.
+  - `host (string)`: Same as the hostname|ip argument noted above.
+  - `port (number)`: Same as above.
+  - `tcpkeepalive (boolean)`: Overrides the global setting.
+  - `failurelimit (count)`: Overrides global `mcp.backend_failure_limit`
+  - `connecttimeout (seconds)`: Overrides global `mcp.backend_connect_timeout`
+  - `retrywaittime (seconds)`: Overrides global `mcp.backend_retry_waittime`
+  - `readtimeout (seconds)`: Overrides global `mcp.backend_read_timeout`
+  - `flaptime (seconds)`: Overrides global `mcp.backend_flap_time`
+  - `flapbackofframp (seconds)`: Overrides global `mcp.backend_backoff_flap_ramp`
+  - `flapbackoffmax (seconds)`: Overrides global `mcp.backend_backoff_flap_max`
+  - `connections (count)`: Number of underlying tcp sockets to use.
+  - `down (boolean)`: If true, any attempt to access this backend will result
+    in immediate failure (`SERVER_ERROR backend failure`)
 
 - `mcp.pool(backend_list, options_table)`: Creates a pool object out of a list
   of backend objects and a set of options. For current examples please see [t/startfile.lua](https://github.com/memcached/memcached/blob/next/t/startfile.lua). Here we may configure the key distribution method (ie; a ring hash, ketama, etc), the key hashing method, filter the key, and so on. Third party models may be used to implement specialized key hashing or distribution algorithms for backwards compatibility.
