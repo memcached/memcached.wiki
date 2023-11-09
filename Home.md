@@ -9,9 +9,7 @@ Your friendly neighborhood memory cache daemon.
 
 * Communication
  * [Mailing List](http://groups.google.com/group/memcached)
- * [Ancient ML Archives](http://lists.danga.com/mailman/listinfo/memcached)
- * IRC: - irc.freenode.net #memcached
- * Want to contribute to this wiki? Submit a PR!
+ * [Discord Chat](https://discord.gg/4c4GDKk)
 
 ### Getting Started
 
@@ -27,6 +25,10 @@ Your friendly neighborhood memory cache daemon.
  * [[External flash storage|Extstore]]
  * [[TLS support|TLS]]
  * [[Restarting without losing cache|WarmRestart]]
+
+### User Notes
+
+ * [[Tuning Grafana Loki with Extstore|ConfiguringLokiExtstore]]
 
 ### Usage
 
