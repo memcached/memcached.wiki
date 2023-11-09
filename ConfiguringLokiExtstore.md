@@ -62,7 +62,7 @@ Loki's defaults assume both A) A RAM backed cluster, and B) potentially a
 _large_ cluster made of tens to dozens to hundreds of cache nodes. Many users
 are trying a low number of memcached nodes with extstore (1-3).
 
-When Loki fetches keys from a _pool_ of memcached servers, it will send a
+When Loki fetches keys from a _pool_ of memcached servers, it will fetch a 
 `batch_size` of keys to the _entire pool_ all at once. If you have a
 `batch_size` of 500 and 40 memcached servers, _each memcached_ will receive
 12-14 keys at the same time, as the batch is split across them.
@@ -107,6 +107,6 @@ increase.
 
 There are not a lot of good options at the moment, but setting this value to
 `1` will help minimize the impact. If you still have trouble with `evictions`
-you may need to scale up to a faster instance or add more instances.
+you may need to scale up to a faster memcached instance or add more instances.
 
 We will update this document if anything changes.
