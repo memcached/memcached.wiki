@@ -54,6 +54,8 @@ Finally, please check that your memcached instances and loki instances aren't
 swapping (out of RAM) or out of CPU, as this can make query times longer and
 cause timeouts.
 
+---
+
 ### Why we have to tune these settings
 
 Loki's defaults assume both A) A RAM backed cluster, and B) potentially a
