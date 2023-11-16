@@ -269,7 +269,7 @@ A single file is split into N logical pages of Y size (64M default). Write buffe
 
 IO threads are used to asynchronously flush write buffers and read items back.
 
-Items are left in the hash table along with their keys, with small (24 byte as of this writing) headers detailing where data lives in flash.
+Items are left in the hash table along with their keys, with small (12 byte as of this writing) headers detailing where data lives in flash.
 
 The storage engine recycles pages by changing their version number. Item headers remember both the page ID and version number at the time the object was flushed. An attempted read with the wrong version will result in a miss.
 
