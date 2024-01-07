@@ -84,7 +84,7 @@ You may need to adjust the `require` line to give the full path to where
 Now, start the proxy:
 `memcached -o proxy_config=./example.lua`
 
-You may also specify the path to `simple.lua` via environemtn variables:
+You may also specify the path to `simple.lua` via environment variables:
 `LUA_PATH="/path/to/simple/?.lua" ./memcached -o proxy_config=./example.lua`
 
 You can route commands to the specified pools by adding "/foo/" or "/bar/" to
