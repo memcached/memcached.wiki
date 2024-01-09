@@ -113,11 +113,11 @@ Roadmapped features:
 
 ## Configuration API
 
-To load the configuration, a dedicated thread first compiles the Lua code. It then calls the function `mcp_config_pools`, which loads all backends, collects them into pools, and returns a table holding all of the final pool objects. Next, for each worker thread, they each execute `mcp_config_routes`. This function is expected to set up route handling (code that matches requests to a pool), and sets the command hooks that memcached will call (ie; hooks on get, set, and so on).
+To load the configuration, a dedicated thread first compiles the Lua code. It then calls the function `mcp_config_pools`, which loads all backends, collects them into pools, and returns a Lua table holding all of the final pool objects. Next, for each worker thread, they each execute `mcp_config_routes`. This function is expected to set up route handling (code that matches requests to a pool), and sets the command hooks that memcached will call (ie; hooks on get, set, and so on).
 
 The proxy flow starts by parsing a request (ie: `get foo`) and looking for a function hook for this command. If a hook exists, it will call the supplied function. If no hook exists, it will handle the request as though it were a normal memcached.
 
-In lua, this looks like: `mcp.attach(mcp.CMD_GET, function)` - Functions are objects and can be passed as arguments. The function is called within a coroutine, which allows us to designs routes procedurally even if they have to make a network call in the middle of executing.
+In Lua, this looks like: `mcp.attach(mcp.CMD_GET, function)` - Functions are objects and can be passed as arguments. The function is called within a coroutine, which allows us to designs routes procedurally even if they have to make a network call in the middle of executing.
 
 The function is called with a prototype of:
 ```lua
@@ -148,17 +148,144 @@ In this example, `new_route()` _returns a function_. This function has access to
 
 This should give you enough context to understand how the libraries in [the proxylibs repository](https://github.com/memcached/memcached-proxylibs) are implemented.
 
-- pools are special functions, when called in the same `function(r) end` format, they match a request to a specific backend server, pause the lua coroutine, executes the command, then resumes the original lua function.
-- Backends and pools do not have to be hard coded! Lua can load other lua files, parse data files, or you can make calls to a network service.
-- Since routes and pools use the same function prototype, you can route to a route just as easily as you can route to a pool. This lets us _compose_ routes, ie; "check the prefix of the key, then send to the next route, which checks for a command type, then sends to another route that checks a backup server on a miss, which finally sends to a pool".
-
 Since we have a real programming language for both configuration and the routes themselves, we can write loops around patterns and keep the configuration short.
+
+### Function generators and request contexts
+
+NOTE: This information is only useful for people intending to develop a route
+library or extend `routelib`. End users should read the
+[routelib](https://github.com/memcached/memcached-proxylibs/blob/main/lib/routelib/README.md) README.
+
+To achieve high performance while still allowing dynamically scriptable route
+handling, we must A) pre-create data, strings, etc and B) avoid allocations,
+which avoids Lua garbage collection. We also need to carefully manage the
+lifecycle of pools and backends used by the proxy, and maintain access to
+useful context for the duration of a request.
+
+This requires wrapping request handling functions _with context_
+
+When a request is processed by the proxy, it needs to first acquire a _request
+context slot_. This provides a function that will execute a request. After a
+request is complete the slot may be _reused_ for the next request. This also
+means we need _as many slots as there are parallel requests_. If a worker is
+processing three `get` requests _in parallel_, it will need to create three
+contexts in which to execute them.
+
+We use a function generator to create this data. This also allows us to
+pre-create strings, validate arguments, and so on in order to speed up
+requests.
+
+A minimal example:
+
+```lua
+function mcp_config_routes(pool)
+    -- get a new bare object.
+    local fgen = mcp.funcgen_new()
+    -- reference this pool object so it cannot deallocate and be lost.
+    -- note that we can also reference _other function generators_,
+    -- providing us with a graph/tree/recursive style configuration.
+    local handle = fgen:new_handle(pool)
+
+    -- finalize the function generator object. When we need to create a new
+    -- slot, we will call `route_handler`, which will return a function
+    fgen:ready({ f = route_handler, a = handle })
+
+    -- attach this function generator to `get` commands
+    mcp.attach(mcp.CMD_GET, fgen)
+end
+
+-- our job is to pre-configure a reusable function that will process requests
+function route_handler(rctx, a)
+    -- anything created here is available in the function below as part of its
+    -- local environment
+    local handle = a
+    return function(r)
+        -- the rctx object is unique to _each slot generated_
+        -- it gives us access to backend API calls, info about the client
+        -- connection, and so on.
+        return rctx:enqueue_and_wait(r, handle)
+    end
+end
+```
+
+---
+
+### Request context API and backend requests
+
+Funtion generator API
+```lua
+fgen = mcp.funcgen_new({ f = generator, arg = a, max_queues = n})
+ -- creates a new factory object. pass this object as the function argument
+ -- to mcp.attach() or rctx:new_handle.
+--
+handle = fgen:new_handle(pool||funcgen)
+ -- references a pool or funcgen into this funcgen and returns a handle. This
+ -- handle is later used during request processing to enqueue requests.
+```
+
+Request generator API. These API calls are available from the function that is
+generating the function to ultimately serve requests.
+```lua
+rctx:handle_set_cb(handle, function)
+ -- execute this function callback when this handle has been executed.
+ -- this allows adding extra handling (stats counters, logging) or overriding
+ -- wait conditions
+
+ -- callbacks look like:
+ local cb = function(res, req)
+    -- the result and request executed are available for examination
+
+    -- we can _optionally_ return a condition, in case we want to make our own
+    -- judgement of what GOOD/OK/ANY means.
+    return mcp.WAIT_ANY
+
+    -- we can also return a second argument if we want to end a wait condition
+    -- early
+    return mcp.WAIT_ANY, mcp.WAIT_RESUME
+ end
+
+ rctx:handle_set_cb(handle, cb)
+```
+
+Request handling API
+
+TODO: request flow / when backend requests are actually dispatched.
+```lua
+rctx:enqueue(r, handle || table)
+ -- to be called from the request function, queues up a request against the
+ -- designated slot handle, or an array style table of N handles
+--
+res = rctx:enqueue_and_wait(r, h)
+ -- Directly returns a single result object after asynchronously waiting on
+ -- a specified unqueued handle.
+--
+res = rctx:wait_handle(h)
+ -- Directly returns a single result object after asynchronously waiting on
+ -- a specified prequeued handle.
+--
+num_good = rctx:wait_cond(count, mode)
+ -- Asynchronously waits for up to "count" results out of all currently
+ -- queued handles. Takes a mode to filter for valid responses to count:
+ -- mcp.WAIT_OK, WAIT_GOOD, WAIT_ANY
+ -- WAIT_FASTGOOD will wait for the first "Good" (ie; hit) request or N total
+ -- responses
+ -- if "0" is supplied for count, it will execute queued requests and
+ -- immediately resume.
+--
+rctx:res_good(handle)
+ -- returns result object if the queue response was considered "Good", else
+ -- nil.
+rctx:res_any(handle)
+ -- same but "WAIT_ANY"
+rctx:res_ok(handle)
+ -- same but "WAIT_OK"
+res, mode = rctx:result(handle)
+ -- returns result object, mcp.RESULT_GOOD|OK|ANY
+```
 
 ---
 
 ### API documentation
-
-Note: most functions have examples and extra documentation in [t/startfile.lua](https://github.com/memcached/memcached/blob/next/t/startfile.lua)
 
 Allowable from `mcp_config_pools` function:
 
@@ -191,7 +318,7 @@ following options are accepted:
 - `mcp.pool(backend_list, options_table)`: Creates a pool object out of a list
   of objects, configured by an options table. The following options are
 accepted:
-  - `iothread (boolean, def: true)`: If true, backends listed in this pool use
+  - `iothread (boolean, def: false)`: If true, backends listed in this pool use
     a shared thread for IO access, reducing TCP connections. If false, each
 memcached worker thread maintains its own backend TCP socket for this pool.
 [TODO: add anchor for details]
@@ -263,21 +390,6 @@ limit to get a result. `rate`, if non-zero, will log an average of "one in
 every `rate`" requests, allowing random sampling. `allerrors`, if `true`, will
 always generate a log line if an error was generated instead of a typical
 response (ie; backend down, malformed request/response, etc).
-
-- `mcp.await(request, pools, limit, mode)`: Takes a `request` object and sends
-  it once to each pool in the `pools` argument. With just the request and
-pools arguments, `await` will gather all responses/errors for each pool and
-return a table of result objects. If the optional `limit` is added, `await`
-will return early as soon as `limit` "good" requests are seen. "good" in this
-case means a non-error and non-MISS condition. Further `mode` can be
-specified, which changes the conditions `limit` is checked against. If `await` returns early, the rest of the requests will still execute in
-    the background but their responses will be dropped.
-  - `mcp.AWAIT_GOOD`: default mode, non-error and non-miss.
-  - `mcp.AWAIT_ANY`: responses of any type (errors, hits, misses, etc). 
-  - `mcp.AWAIT_OK`: any non-error, hit or miss. 
-  - `mcp.AWAIT_FIRST`: Only returns the response from the first pool in `pools`, regardless of status.
-  - `mcp.AWAIT_FASTGOOD`: Return immediately on first HIT, else return after N non-errors.
-  - `mcp.AWAIT_BACKGROUND`: Immediately returns an empty table, executes requests fully asynchronously.
 
 - `mcp.stat(number, change)`: Given an index number created from
   `mcp.add_stat`, adds the integer `change` to that counter. `change` may be
