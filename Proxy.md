@@ -20,7 +20,7 @@
 ## What is it?
 
 A proxy speaking the memcached text and meta protocols designed for managing
-clusters of memcached servers. It is fast, flexible, and trivial to build and
+clusters of memcached servers. It is fast, flexible, trivial to build and
 deploy. Since it is built into memcached and scriptable using Lua (5.4), many
 topologies, tricks, and deployment options are possible.
 
@@ -28,17 +28,15 @@ Most existing memcached proxies reflect the architecture of the companies
 which originally made them. With the internal proxy, the "route handlers" are
 small Lua functions which pass requests into pools of servers. This allows it
 to not only emulate most existing proxies, but adapt more closely to your own
-architecture as it grows.
+architecture.
 
 ## Quick Start
 
-Memcached's builtin proxy is under rapid development. If you are able to, use
-the [next branch](https://github.com/memcached/memcached/tree/next)
-and build from source. Otherwise, released versions 1.6.21 and higher have a
-usable version of the proxy included. Releases are cut from the `next` branch
-and should not be more than a month behind.
+Requires memcached version 1.6.23 or newer. If you run into trouble, you can
+try the [next branch](https://github.com/memcached/memcached/tree/next) in
+case a fix has already been found.
 
-A configuration flag is necessary to add the code:
+A configuration flag is necessary to enable the feature:
 ```sh
 ./configure --enable-proxy
 make
@@ -46,7 +44,7 @@ make test
 ```
 
 If building from the `next` git branch, you will need to run a script to grab
-some vendored code (just Lua, at the moment):
+some vendored code:
 ```sh
 cd vendor/
 ./fetch.sh
@@ -56,44 +54,15 @@ make
 make test
 ```
 
-You will need a route library to configure the proxy. Libraries and examples
-are here: https://github.com/memcached/memcached-proxylibs - we will use the
-`simple` library in this document.
+Unless you want to write your route handlers from scratch, you need a route
+library. We supply [a route library](https://github.com/memcached/memcached-proxylibs/tree/main/lib/routelib) for ease of use. Note that future releases should include this library directly, so you will not always need to download it separately.
 
-Get a copy of the `lib/simple.lua` file and create a data file like below:
+Please see the [routelib README](https://github.com/memcached/memcached-proxylibs/blob/main/lib/routelib/README.md) for a quick start guide.
 
-Save this as `example.lua`
-```lua
-local s = require("simple")
-
--- by default, sends "/foo/*" to "foo" and "/bar/*" to "bar"
-pool{
-    name = "foo",
-    backends = {"127.0.0.1:11212", "127.0.0.1:11213"},
-}
-
-pool{
-    name = "bar",
-    backends = {"127.0.0.1:11214", "127.0.0.1:11215"},
-}
-```
-
-You may need to adjust the `require` line to give the full path to where
-`simple.lua` was downloaded.
-
-Now, start the proxy:
-`memcached -o proxy_config=./example.lua`
-
-You may also specify the path to `simple.lua` via environment variables:
-`LUA_PATH="/path/to/simple/?.lua" ./memcached -o proxy_config=./example.lua`
-
-You can route commands to the specified pools by adding "/foo/" or "/bar/" to
+You can route commands to the specified pools by adding "foo/" or "bar/" to
 the key, ie:
 
-`get /foo/a\r\n` or `get /foo/someotherkey\r\n`
-
-The path is stripped from the key before being sent to the next memcached
-daemon.
+`get foo/a\r\n` or `get foo/someotherkey\r\n`
 
 ## Status
 
@@ -101,7 +70,10 @@ At this stage API functions are mostly stable, but are still subject to
 occasional change. Most changes in functionality will be either additions or
 with a backwards-compatible deprecation cycle.
 
-## Commands
+After 1.6.23, we do not expect major core changes to the API. We will stick to
+incremental improvements.
+
+## Protocol Commands
 
 The following commands are relevant for controlling memcached proxy
 
@@ -117,8 +89,8 @@ specific to the proxy.
 ## Features
 
 * Supports most of the text and meta protocols
-* Dynamically configured pools and route handling
-* Pluggable key and distribution hashing algorithms
+* Dynamically configured backend pools and route handling
+* Pluggable key distribution hashing algorithms
 * Reduces connections to backend servers
 * Use of Lua coroutines allows procedural programming style
 * Able to selectively override commands, or serve from memcached embedded in
@@ -132,8 +104,6 @@ specific to the proxy.
 Roadmapped features:
 * Expanded API for manipulating request data easily
 * TLS support for backend connections (frontend TLS is already supported)
-* More peformance and pluggability
-* etc.
 
 ---
 
