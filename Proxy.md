@@ -212,9 +212,9 @@ end
 
 ### Request context API and backend requests
 
-Funtion generator API
+Function generator API
 ```lua
-fgen = mcp.funcgen_new({ f = generator, arg = a, max_queues = n})
+fgen = mcp.funcgen_new({ f = generator, arg = a })
  -- creates a new factory object. pass this object as the function argument
  -- to mcp.attach() or rctx:new_handle.
 --
@@ -250,6 +250,7 @@ rctx:handle_set_cb(handle, function)
 Request handling API
 
 TODO: request flow / when backend requests are actually dispatched.
+TODO: show example of how rctx:res funcs can be used without allocs
 ```lua
 rctx:enqueue(r, handle || table)
  -- to be called from the request function, queues up a request against the
@@ -286,6 +287,8 @@ res, mode = rctx:result(handle)
 ---
 
 ### API documentation
+
+TODO: reorg for settings vs etc. use more lua syntax blobs?
 
 Allowable from `mcp_config_pools` function:
 
