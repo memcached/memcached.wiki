@@ -319,7 +319,7 @@ flowchart TD
     B --> C{dispatch}
     C -->|request| D[backend]
     C -->|request| E[backend]
-    C -->|reuqest| F[backend]
+    C -->|request| F[backend]
 ```
 
 ```mermaid
@@ -591,25 +591,28 @@ Future versions should allow multiple backend threads, with worker threads dedic
 
 ### Request flow
 
-* A request is received by memcached
-* The request is parsed
-* If a proxy hook exists for this command, the request is forwarded to the proxy engine, else it is executed like a normal memcached
-* A Lua coroutine is created to handle the request, and the top level function assigned to the command hook is called
-* This function continues until the request is paired with a pool, at this point the _coroutine is yielded_ and pauses
-* Any key hashing and key distribution (ketama, jump, etc) code is executed and the request is matched to a backend server
-* The request/backend pair is forwarded to the backend thread for processing
-* Once the response is parsed it is shipped back to the original worker thread
-* The worker thread _resumes the coroutine_ where it left off
-* If the response is return to the top level function, execution stops and the response is sent back to the client
+```mermaid
+flowchart TD
+    A["get foo/username"] -->B["is there a get hook?"]
+    B --> |yes|C[check map for a 'foo' func]
+    B --> |no|D[respond from local cache]
+    C --> |yes|E[is a req slot free?]
+    E --> |yes|F["run func(req)"]
+    E --> |no|G["generate a func slot"]
+    G --> F
+    F --> H[execute against one or more pools]
+    H --> I[pool: map key against list of backends]
+    I --> J[is backend on worker thread or background thread?]
+    J --> |worker|K[execute from within same thread]
+    J --> |background|L[ship request to shared bg thread]
+    K --> M[remote memcached processes request]
+    L --> N[BG thread patches all pending requests]
+    N --> M 
+    M --> O[response received from remote mc]
+    O --> P["VALUE etc response sent to client"]
+```
 
 Almost all of the actual processing is done outside of Lua, with Lua used to primarily manage configuration as code.
-
-In the case of `mcp.await` the flow is similar to above, except:
-* `mcp.await(r, pools, count, option)` is called against a set of pools, with optional conditions allowing it to return early
-* It splits the request into multiple request/backend pairs and forwards all of them to the backend thread for processing
-* As the results are returned, they are gathered into a table and optionally checked against early-return conditions (ie; there are 3 pools but we only want the first HIT to be returned)
-
-This is useful for all manner of failover and replication scenarios where parallelism can reduce overall latency.
 
 ---
 
