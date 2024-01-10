@@ -310,6 +310,29 @@ _all_ enqueued requests are immediately executed.
 This means if you enqueue two requests, then queue and wait on a third, all
 three requests are batched and executed simultaneously.
 
+```mermaid
+---
+title: enqueue all at once
+---
+flowchart TD
+    A["rctx:enqueue(r, table)"] -->B["rctx:wait_cond(etc)"]
+    B --> C{dispatch}
+    C -->|request| D[backend]
+    C -->|request| E[backend]
+    C -->|reuqest| F[backend]
+```
+
+```mermaid
+---
+title: enqueue in stages
+---
+flowchart TD
+    A["rctx:enqueue(r, handle1)"] -->B["rctx:enqueue_and_wait(r, handle2)"]
+    B --> C{dispatch}
+    C -->|request| D[backend]
+    C -->|request| E[backend]
+```
+
 #### Where is the results table?
 
 This core API is designed to execute without causing _any Lua allocations_,
