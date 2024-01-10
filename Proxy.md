@@ -397,7 +397,7 @@ following options are accepted:
     in immediate failure (`SERVER_ERROR backend failure`)
 
 - `mcp.pool(backend_list, options_table)`: Creates a pool object out of a list
-  of objects, configured by an options table. The following options are
+  of backend objects, configured by an options table. The following options are
 accepted:
   - `iothread (boolean, def: false)`: If true, backends listed in this pool use
     a shared thread for IO access, reducing TCP connections. If false, each
@@ -426,28 +426,48 @@ will distribute keys differently to the backends.
 - `mcp.add_stat(number, label)`: Creates a fast custom counter, which are
   viewable via the `stats proxy` command. Use a unique constant number for the
 `number` argument, and a descriptive text for `label`.
-- `mcp.backend_connect_timeout(seconds)`: Time in fractional seconds to wait for a connection before retrying
-- `mcp.backend_retry_waittime(seconds)`: Time in whole seconds for waiting
-  before attempting to make a new connection after a backend has reached the
-  failure limit and been marked bad.
-- `mcp.backend_read_timeout(seconds)`: Time in fractional seconds to wait for
-  a read response once writing requests to a backend.
-- `mcp.backend_failure_limit(seconds)`: Number of times a backend can fail to
-  properly connect and validate in a row before being marked as bad.
-- `mcp.tcp_keepalive(bool)`: Whether or not all new backends use TCP Keepalive
-- `mcp.active_req_limit(count)`: Fast fail if more than this many requests are
-  actively being processed at once.
-- `mcp.buffer_memory_limit(kilobytes)`: Fast fail if more than roughly this
-  many kilobytes are actively in use by requests for request or response value
-  buffers.
-- `mcp.backend_flap_time(seconds)`: Number of seconds a backend must be held
-  open without errors or else it is considered to be flapping. (TODO: docs)
-- `mcp.backend_flap_backoff_ramp(seconds)`: A small fractional second value.
-  It is multiplied into `retry_waittime` by the number of times it has
-  flapped, providing a backoff for how often to retry unhealthy servers.
-- `mcp.backend_flap_backoff_max(seconds)`: Maximum number of whole seconds to
-  wait before retrying a flapping server. Ensures servers with ephemeral
-  issues are occasionally brought back in a reasonable timeframe.
+
+Settings:
+```lua
+-- Time in fractional seconds to wait for a connection before retrying
+mcp.backend_connect_timeout(seconds)
+
+-- Time in whole seconds for waiting before attempting to make a new
+-- connection after a backend has reached the failure limit and been marked bad.
+mcp.backend_retry_waittime(seconds)
+
+-- Time in fractional seconds to wait for a read response once writing requests
+-- to a backend.
+mcp.backend_read_timeout(seconds)
+
+-- Number of times a backend can fail to properly connect and validate in a
+-- row before being marked as bad.
+mcp.backend_failure_limit(seconds)
+
+-- Whether or not all new backends use TCP Keepalive
+mcp.tcp_keepalive(bool)
+
+-- Fast fail if more than this many requests are actively being processed.
+mcp.active_req_limit(count)
+
+-- Fast fail if more than roughly this many kilobytes are actively in use
+-- by requests for request or response value buffers.
+mcp.buffer_memory_limit(kilobytes)
+
+-- Number of seconds a backend must be held open without errors or else it
+-- is considered to be flapping. (TODO: docs)
+mcp.backend_flap_time(seconds)
+
+-- A small fractional second value. It is multiplied into `retry_waittime`
+-- by the number of times it has flapped, providing a backoff for how often
+-- to retry unhealthy servers.
+mcp.backend_flap_backoff_ramp(seconds)
+
+-- Maximum number of whole seconds to wait before retrying a flapping server.
+-- Ensures servers with ephemeral issues are occasionally brought back in a
+-- reasonable timeframe.
+mcp.backend_flap_backoff_max(seconds)
+```
 
 Allowable from `mcp_config_routes` function:
 
