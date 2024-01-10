@@ -115,6 +115,21 @@ Roadmapped features:
 
 To load the configuration, a dedicated thread first compiles the Lua code. It then calls the function `mcp_config_pools`, which loads all backends, collects them into pools, and returns a Lua table holding all of the final pool objects. Next, for each worker thread, they each execute `mcp_config_routes`. This function is expected to set up route handling (code that matches requests to a pool), and sets the command hooks that memcached will call (ie; hooks on get, set, and so on).
 
+```mermaid
+flowchart TD
+    subgraph configure
+    A1[Load/Compile Lua file] -->B1
+    B1["Execute mcp_config_pools()"] -->C1
+    C1[Return pools/config]
+    end
+    subgraph worker
+    A2["Execute mcp_config_routes(config)"] -->B2
+    B2[Create route handlers] -->C2
+    C2["Run mcp.attach(CMD, handler)"]
+    end
+    configure --> |for each worker: copy lua code and config table|worker
+```
+
 The proxy flow starts by parsing a request (ie: `get foo`) and looking for a function hook for this command. If a hook exists, it will call the supplied function. If no hook exists, it will handle the request as though it were a normal memcached.
 
 In Lua, this looks like: `mcp.attach(mcp.CMD_GET, function)` - Functions are objects and can be passed as arguments. The function is called within a coroutine, which allows us to designs routes procedurally even if they have to make a network call in the middle of executing.
@@ -249,8 +264,6 @@ rctx:handle_set_cb(handle, function)
 
 Request handling API
 
-TODO: request flow / when backend requests are actually dispatched.
-TODO: show example of how rctx:res funcs can be used without allocs
 ```lua
 rctx:enqueue(r, handle || table)
  -- to be called from the request function, queues up a request against the
@@ -282,6 +295,45 @@ rctx:res_ok(handle)
  -- same but "WAIT_OK"
 res, mode = rctx:result(handle)
  -- returns result object, mcp.RESULT_GOOD|OK|ANY
+```
+
+#### When requests dispatch to backends
+
+Requests are _enqueued_ with the various `enqueue*` functions.
+The requests are not immediately transmitted to the backends. Whenever an
+`rctx` is asked to _wait_, ie: both for `enqueue_and_wait` and `wait_cond`,
+_all_ enqueued requests are immediately executed.
+
+This means if you enqueue two requests, then queue and wait on a third, all
+three requests are batched and executed simultaneously.
+
+#### Where is the results table?
+
+This core API is designed to execute without causing _any Lua allocations_,
+which includes tables being returned to the user. As such, our `wait`
+functions cannot simply return a table of results.
+
+However, when working with this API you will almost always have _handles_ for
+all of the backends you are making requests against. Thus a common pattern
+will be:
+
+```lua
+-- in generation phase
+local handles = {}
+for k, v in pairs(pools) do
+   table.insert(handles, rctx:new_handle(v))
+end
+
+-- ... later, at request time
+rctx:enqueue(r, handles) -- batch enqueue request to all handles
+rctx:wait(#handles) -- wait for all requests to finish
+-- use the same table again to iterate the results
+for x=1, #handles do
+    local result = rctx:res_good(handles[x])
+end
+
+-- In this example we referenced our list of pools multiple times without
+-- making any allocations.
 ```
 
 ---
