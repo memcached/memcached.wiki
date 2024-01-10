@@ -232,13 +232,13 @@ end
 
 Function generator API
 ```lua
+-- creates a new factory object. pass this object as the function argument
+-- to mcp.attach() or rctx:new_handle.
 fgen = mcp.funcgen_new({ f = generator, arg = a })
- -- creates a new factory object. pass this object as the function argument
- -- to mcp.attach() or rctx:new_handle.
---
+
+-- references a pool or funcgen into this funcgen and returns a handle. This
+-- handle is later used during request processing to enqueue requests.
 handle = fgen:new_handle(pool||funcgen)
- -- references a pool or funcgen into this funcgen and returns a handle. This
- -- handle is later used during request processing to enqueue requests.
 ```
 
 Request generator API. These API calls are available from the function that is
@@ -272,11 +272,11 @@ Request handling API
 -- designated slot handle, or an array style table of N handles
 rctx:enqueue(r, handle || table)
 
--- Directly returns a single result object after asynchronously waiting on
+-- Directly returns a single result object after waiting on
 -- a specified unqueued handle.
 res = rctx:enqueue_and_wait(r, h)
 
--- Directly returns a single result object after asynchronously waiting on
+-- Directly returns a single result object after waiting on
 -- a specified prequeued handle.
 res = rctx:wait_handle(h)
 
