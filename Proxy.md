@@ -244,60 +244,60 @@ handle = fgen:new_handle(pool||funcgen)
 Request generator API. These API calls are available from the function that is
 generating the function to ultimately serve requests.
 ```lua
+-- execute this function callback when this handle has been executed.
+-- this allows adding extra handling (stats counters, logging) or overriding
+-- wait conditions
 rctx:handle_set_cb(handle, function)
- -- execute this function callback when this handle has been executed.
- -- this allows adding extra handling (stats counters, logging) or overriding
- -- wait conditions
 
- -- callbacks look like:
- local cb = function(res, req)
-    -- the result and request executed are available for examination
+-- callbacks look like:
+local cb = function(res, req)
+   -- the result and request executed are available for examination
 
-    -- we can _optionally_ return a condition, in case we want to make our own
-    -- judgement of what GOOD/OK/ANY means.
-    return mcp.WAIT_ANY
+   -- we can _optionally_ return a condition, in case we want to make our own
+   -- judgement of what GOOD/OK/ANY means.
+   return mcp.WAIT_ANY
 
-    -- we can also return a second argument if we want to end a wait condition
-    -- early
-    return mcp.WAIT_ANY, mcp.WAIT_RESUME
- end
+   -- we can also return a second argument if we want to end a wait condition
+   -- early
+   return mcp.WAIT_ANY, mcp.WAIT_RESUME
+end
 
- rctx:handle_set_cb(handle, cb)
+rctx:handle_set_cb(handle, cb)
 ```
 
 Request handling API
 
 ```lua
+-- to be called from the request function, queues up a request against the
+-- designated slot handle, or an array style table of N handles
 rctx:enqueue(r, handle || table)
- -- to be called from the request function, queues up a request against the
- -- designated slot handle, or an array style table of N handles
---
+
+-- Directly returns a single result object after asynchronously waiting on
+-- a specified unqueued handle.
 res = rctx:enqueue_and_wait(r, h)
- -- Directly returns a single result object after asynchronously waiting on
- -- a specified unqueued handle.
---
+
+-- Directly returns a single result object after asynchronously waiting on
+-- a specified prequeued handle.
 res = rctx:wait_handle(h)
- -- Directly returns a single result object after asynchronously waiting on
- -- a specified prequeued handle.
---
+
+-- Asynchronously waits for up to "count" results out of all currently
+-- queued handles. Takes a mode to filter for valid responses to count:
+-- mcp.WAIT_OK, WAIT_GOOD, WAIT_ANY
+-- WAIT_FASTGOOD will wait for the first "Good" (ie; hit) request or N total
+-- responses
+-- if "0" is supplied for count, it will execute queued requests and
+-- immediately resume.
 num_good = rctx:wait_cond(count, mode)
- -- Asynchronously waits for up to "count" results out of all currently
- -- queued handles. Takes a mode to filter for valid responses to count:
- -- mcp.WAIT_OK, WAIT_GOOD, WAIT_ANY
- -- WAIT_FASTGOOD will wait for the first "Good" (ie; hit) request or N total
- -- responses
- -- if "0" is supplied for count, it will execute queued requests and
- -- immediately resume.
---
+
+-- returns result object if the queue response was considered "Good", else
+-- nil.
 rctx:res_good(handle)
- -- returns result object if the queue response was considered "Good", else
- -- nil.
+-- same but "WAIT_ANY"
 rctx:res_any(handle)
- -- same but "WAIT_ANY"
+-- same but "WAIT_OK"
 rctx:res_ok(handle)
- -- same but "WAIT_OK"
+-- returns result object, mcp.RESULT_GOOD|OK|ANY
 res, mode = rctx:result(handle)
- -- returns result object, mcp.RESULT_GOOD|OK|ANY
 ```
 
 #### When requests dispatch to backends
