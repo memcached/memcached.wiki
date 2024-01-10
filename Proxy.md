@@ -604,9 +604,9 @@ flowchart TD
     H --> I[pool: map key against list of backends]
     I --> J[is backend on worker thread or background thread?]
     J --> |worker|K[execute from within same thread]
-    J --> |background|L[ship request to shared bg thread]
+    J --> |background|L[ship request to shared BG thread]
     K --> M[remote memcached processes request]
-    L --> N[BG thread patches all pending requests]
+    L --> N[BG thread batches all pending requests]
     N --> M 
     M --> O[response received from remote mc]
     O --> P["VALUE etc response sent to client"]
