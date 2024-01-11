@@ -364,9 +364,78 @@ end
 
 ---
 
-### API documentation
+### Router objects
 
-TODO: reorg for settings vs etc. use more lua syntax blobs?
+Lets say we want to route requests to different pools of memcached instances
+based on part of the key in the request: for this we use router objects.
+
+Routers can achieve this matching efficiently without having to examine the
+key inside Lua, which would result in many copies and regular
+expressions.
+
+```lua
+-- Minimal example of a router. Here:
+-- "get foo/etc" would be handled by the "funcgen_foo" handler
+-- "get bar/etc" would be handled by the "funcgen_bar" handler
+-- By default the router checks up to a "/" character for the map key.
+local m = {
+    foo = funcgen_foo,
+    bar = funcgen_bar,
+}
+local router = mcp.router_new({ map = m, mode = "prefix", stop == "/" })
+mcp.attach(mcp.CMD_GET, router)
+```
+
+Explanation of router options:
+```lua
+local r = mcp.router_new({
+    -- a table of route handlers to requests to
+    -- see "command maps" below for more info.
+    map = m,
+    -- mode can be (default "prefix"):
+    -- "prefix": we check the prefix of the key against the map.
+    -- stop matching when the "stop" character is seen.
+    -- "anchor": we check for and skip characters in "start", then match until
+    -- "stop" is seen.
+    mode = "etc",
+    -- start looks for these characters at the start of a key and skips them
+    -- before finding a sub string to match against. It is "" by default
+    -- if start is a single character, and optimized algorithm is used.
+    -- it must be 5 characters or less.
+    start = "_",
+    -- stop will stop matching at this character, and what came before this
+    -- string to check against the map. It is "/" by default.
+    -- It follows the same rules as "start": single characters are faster, max
+    -- is 5.
+    stop = "/"
+    -- If the request does not match against the map, use this route handler
+    -- by default.
+    default = funcgen
+})
+
+-- command maps
+
+-- A router map entry may either reference a funcgen handler directly, or
+-- another table which further maps commands to funcgen handlers
+local m = {
+    -- any "foo/etc" key for get/set/touch will route here
+    foo = handler1,
+    bar = {
+        -- only "get bar/etc" will use handler2.
+        [mcp.CMD_GET] = handler2,
+        -- if a CMD_ANY_STORAGE entry is also provided, use if no exact match
+        [mcp.CMD_ANY_STORAGE] = handler3,
+        -- if no CMD_ANY_STORAGE is provided, and no exact CMD match, the
+        -- router's default entry is used.
+    }
+}
+local r = mcp.router_new({ map = m })
+mcp.attach(mcp.CMD_ANY_STORAGE, r)
+```
+
+---
+
+### General API documentation
 
 Allowable from `mcp_config_pools` function:
 
