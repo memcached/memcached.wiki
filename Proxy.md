@@ -359,7 +359,7 @@ end
 
 -- ... later, at request time
 rctx:enqueue(r, handles) -- batch enqueue request to all handles
-rctx:wait(#handles) -- wait for all requests to finish
+rctx:wait_cond(#handles) -- wait for all requests to finish
 -- use the same table again to iterate the results
 for x=1, #handles do
     local result = rctx:res_good(handles[x])
