@@ -3,19 +3,26 @@
 - [What is it?](#what-is-it)
 - [Quick Start](#quick-start)
 - [Status](#status)
-- [Commands](#commands)
+- [Protocol Commands](#protocol-commands)
 - [Features](#features)
+    - [Example sections and discussion.](#example-sections-and-discussion)
 - [Configuration API](#configuration-api)
-    - [API documentation](#api-documentation)
+    - [Function generators and request contexts](#function-generators-and-request-contexts)
+    - [Request context API and backend requests](#request-context-api-and-backend-requests)
+    - [Router objects](#router-objects)
+    - [General API documentation](#general-api-documentation)
+    - [Pluggable key hashing](#pluggable-key-hashing)
+    - [Pluggable key distribution](#pluggable-key-distribution)
 - [Architecture](#architecture)
+    - [Request Processing](#request-processing)
+    - [Client and backend request batching](#client-and-backend-request-batching)
+    - [Backend connection failure detection](#backend-connection-failure-detection)
+    - [Configuration reload](#configuration-reload)
+    - [Backend and Pool object management](#backend-and-pool-object-management)
     - [Request flow](#request-flow)
 - [FAQ](#faq)
-    - [Why Lua?](#why-lua)
-    - [Why not LuaJIT?](#why-not-luajit)
-    - [Why not use a mesh router?](#why-not-use-a-mesh-router)
-    - [What happens to in-flight requests on config reload?](#what-happens-to-inflight-requests-on-config-reload)
 
-<!-- end toc 4 -->
+<!-- end toc -->
 
 ## What is it?
 
