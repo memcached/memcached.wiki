@@ -303,7 +303,7 @@ rctx:res_good(handle)
 rctx:res_any(handle)
 -- same but "WAIT_OK"
 rctx:res_ok(handle)
--- returns result object, mcp.RESULT_GOOD|OK|ANY
+-- returns result object, mcp.RES_GOOD|OK|ANY
 res, mode = rctx:result(handle)
 ```
 
