@@ -488,6 +488,30 @@ Since the configuration code doesn't have to manage this cache, it can simply
 describe objects any way it wants and the proxy will handle updating them when
 they change.
 
+### Backend object lifecycle
+
+TODO: move this to below section. it's too much detail for here.
+
+The below API only creates a description of a backend internally. Actual
+backend objects are created when `mcp.pool()` is called. This allows us to
+track the lifecycle of backends with the lifecycle of pools.
+
+IE: If pool A is created with backends 1 and 2, those backends are guaranteed
+to live as long as pool A lives. If pools A and B share the same backends,
+reference counting is used on the backends. Both pools A and B would need to
+be de-allocated before backends 1 and 2 are removed.
+
+This is partly done for performance reasons: since we don't have to change the
+reference count or lock backends 1 and 2 when requests are being executed.
+Basically:
+
+- A backend can only be queried if a pool object still exists.
+- Pool objects _cannot be deallocated_ anywhere when a request is being
+  handled.
+- Pools use a higher level memory management.
+- Thus we can use everything without reference counting or locking at _request
+  time_.
+
 ### Backend API
 
 Allowable from `mcp_config_pools`
@@ -555,41 +579,73 @@ mcp.backend({
 
 ---
 
-### Pool Objects
+## Pool Objects
+
+### What is a pool
+
+Pool objects are (typically) very lightweight containers that hold references
+to backend objects. They also hold configuration for how to choose a backend
+from a supplied key.
+
+Normally you would expect a "route handler" to take a list of backends and be
+able to do the key mapping itself, which is more flexible. For us we need to
+manage performance carefully and want to minimize the amount of Lua being
+executed. Thus pools objects are fully implemented in C.
+
+The default key distribution method for pools is to use XXHash to hash the
+keys, and Jumphash algorithm to distribute keys across a list of backends.
+This is a very fast and very even distribution method. If you use ketama or
+similar hashing it is highly recommended to try to convert to this newer
+method.
+
+If other methods are desired for compatibility or otherwise, both the hashing
+algo and key distribution algo can be overridden in C.
+
+### Pool API
+
+Allowable from `mcp_config_pools` function:
+
+```lua
+mcp.pool({backend1, backend2, etc}, {
+    --  If true, backends listed in this pool use a shared thread for IO
+    -- access, reducing TCP connections. If false, each memcached worker
+    -- thread maintains its own backend TCP socket for this pool.
+    -- [TODO: add anchor for details]
+    iothread = true|false,
+
+    -- If supplied this prefix will be added to the lables of all specified
+    -- backends. This means this pool object will get unique TCP sockets for
+    -- its backends. Usable for dedicating different sockets for different
+    -- purposes (gets vs sets).
+    beprefix = string,
+
+    -- A string to "seed" the hash algorithm for this pool. If two pools are
+    -- created with the same backends, but different seeds, they will
+    -- distribute keys differently to the backends.
+    seed = string,
+
+    -- See also `filter_conf`. This allows directing sets of related keys
+    -- onto the same backend nodes, improving batch performance.
+    -- If "stop": Will hash only the first part of a key until the configured
+    -- stop text. IE, a three character string like '|#|'
+    -- If "tags": Will hash only the parts of a key between two given
+    -- characters. IE, "{}" or "$$"
+    filter = string,
+
+    -- Configuration for the requested filter type. See above for examples.
+    filter_conf = string,
+
+    -- Allow overriding the hash or distribution algorithms.
+    -- TODO: Docs.
+    hash = object,
+    dist = object,
+})
+```
 
 ---
 
 ### General API documentation
 
-Allowable from `mcp_config_pools` function:
-
-- `mcp.pool(backend_list, options_table)`: Creates a pool object out of a list
-  of backend objects, configured by an options table. The following options are
-accepted:
-  - `iothread (boolean, def: false)`: If true, backends listed in this pool use
-    a shared thread for IO access, reducing TCP connections. If false, each
-memcached worker thread maintains its own backend TCP socket for this pool.
-[TODO: add anchor for details]
-  - `beprefix (string)`: If supplied this prefix will be added to the lables
-    of all specified backends. This means this pool object will get unique TCP
-sockets for its backends. Usable for dedicating different sockets for
-different purposes (gets vs sets).
-  - `seed (string)`: A string to "seed" the hash algorithm for this pool. If
-    two pools are created with the same backends, but different seeds, they
-will distribute keys differently to the backends.
-  - `filter (string)`: See also `filter_conf`. This allows directing sets of
-    related keys onto the same backend nodes, improving batch performance.
-    - If "stop": Will hash only the first part of a key until the configured
-      stop text. IE, a three character string like '|#|'
-    - If "tags": Will hash only the parts of a key between two given
-      characters. IE, "{}" or "$$"
-  - `filter_conf (string)`: Configuration for the requested key hash `filter`
-    type.
-  - `hash (object)`: Allows overriding the hash algorithm used by the key
-    distribution algorithm to map keys onto servers (TODO: docs)
-  - `dist (object)`: Allows overriding the key distribution algorithm (TODO:
-    docs)
-  
 - `mcp.add_stat(number, label)`: Creates a fast custom counter, which are
   viewable via the `stats proxy` command. Use a unique constant number for the
 `number` argument, and a descriptive text for `label`.
