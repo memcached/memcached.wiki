@@ -504,7 +504,7 @@ mcp.backend(label, host|ip, port)
 -- port: is the service port the server is listening on.
 
 -- The `label` of a backend gives it a unique cache id. If a backend has the
-same label and options during reload, the underlying connections are reused.
+-- same label and options during reload, the underlying connections are reused.
 ```
 
 Long form backend creation. This allows overriding some global settings on a
@@ -533,6 +533,7 @@ mcp.backend({
     down = true|false,
 
     -- These next options override global settings, see below for detail.
+    -- seconds may be fractional, ie: 0.5 for 500ms or 2.75 for 2750ms
     -- mcp.tcp_keepalive
     tcpkeepalive = true|false,
     -- mcp.backend_failure_limit
@@ -548,7 +549,7 @@ mcp.backend({
     -- mcp.backend_backoff_flap_ramp
     flapbackofframp = seconds,
     -- mcp.backend_backoff_flap_max
-    flapbackoffmax,
+    flapbackoffmax = seconds,
 })
 ```
 
