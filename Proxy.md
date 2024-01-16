@@ -1,16 +1,27 @@
-# Memcached Builtin Proxy
+## Contents
 
-- [What is it?](#what-is-it)
-- [Quick Start](#quick-start)
-- [Status](#status)
-- [Protocol Commands](#protocol-commands)
-- [Features](#features)
-    - [Example sections and discussion.](#example-sections-and-discussion)
+- [Memcached Builtin Proxy](#memcached-builtin-proxy)
+    - [What is it?](#what-is-it)
+    - [Quick Start](#quick-start)
+    - [Status](#status)
+    - [Protocol Commands](#protocol-commands)
+    - [Features](#features)
+        - [Example sections and discussion.](#example-sections-and-discussion)
 - [Configuration API](#configuration-api)
     - [Function generators and request contexts](#function-generators-and-request-contexts)
     - [Request context API and backend requests](#request-context-api-and-backend-requests)
+        - [When requests dispatch to backends](#when-requests-dispatch-to-backends)
+        - [Where is the results table?](#where-is-the-results-table)
     - [Router objects](#router-objects)
-    - [General API documentation](#general-api-documentation)
+    - [Backend Objects](#backend-objects)
+        - [What is a Backend](#what-is-a-backend)
+        - [Why are backends separate from pools?](#why-are-backends-separate-from-pools)
+        - [The backend object cache](#the-backend-object-cache)
+        - [Backend API](#backend-api)
+    - [Pool Objects](#pool-objects)
+        - [What is a pool](#what-is-a-pool)
+        - [Pool API](#pool-api)
+        - [General API documentation](#general-api-documentation)
     - [Pluggable key hashing](#pluggable-key-hashing)
     - [Pluggable key distribution](#pluggable-key-distribution)
 - [Architecture](#architecture)
@@ -19,10 +30,17 @@
     - [Backend connection failure detection](#backend-connection-failure-detection)
     - [Configuration reload](#configuration-reload)
     - [Backend and Pool object management](#backend-and-pool-object-management)
-    - [Request flow](#request-flow)
+        - [Backend object lifecycle](#backend-object-lifecycle)
+- [Request flow](#request-flow)
 - [FAQ](#faq)
+    - [Why Lua?](#why-lua)
+    - [Why not LuaJIT?](#why-not-luajit)
+    - [Why not use a mesh router?](#why-not-use-a-mesh-router)
+    - [What happens to in-flight requests on config reload?](#what-happens-to-inflight-requests-on-config-reload)
 
-<!-- end toc -->
+<!-- end toc 3 -->
+
+# Memcached Builtin Proxy
 
 ## What is it?
 
@@ -43,10 +61,10 @@ Requires memcached version 1.6.23 or newer. If you run into trouble, you can
 try the [next branch](https://github.com/memcached/memcached/tree/next) in
 case a fix has already been found.
 
-You can use Docker to try the latest code:
+You can use Docker to try the latest code.
+This image expects a "config.lua" to be in the directory
+You will need to start backend memcached's on your own!
 ```sh
-# this image expects a "config.lua" to be in the directory
-# you will need to start backend memcached's on your own!
 docker run -v /path/to/config/directory:/config:ro --publish 11211:11211 \
     dormando/memcached:next-proxy
 ```
@@ -185,7 +203,7 @@ This should give you enough context to understand how the libraries in [the prox
 
 Since we have a real programming language for both configuration and the routes themselves, we can write loops around patterns and keep the configuration short.
 
-### Function generators and request contexts
+## Function generators and request contexts
 
 NOTE: This information is only useful for people intending to develop a route
 library or extend `routelib`. End users should read the
@@ -245,7 +263,7 @@ end
 
 ---
 
-### Request context API and backend requests
+## Request context API and backend requests
 
 Function generator API
 ```lua
@@ -317,7 +335,7 @@ rctx:res_ok(handle)
 res, mode = rctx:result(handle)
 ```
 
-#### When requests dispatch to backends
+### When requests dispatch to backends
 
 Requests are _enqueued_ with the various `enqueue*` functions.
 The requests are not immediately transmitted to the backends. Whenever an
@@ -350,7 +368,7 @@ flowchart TD
     C -->|request| E[backend]
 ```
 
-#### Where is the results table?
+### Where is the results table?
 
 This core API is designed to execute without causing _any Lua allocations_,
 which includes tables being returned to the user. As such, our `wait`
@@ -381,7 +399,7 @@ end
 
 ---
 
-### Router objects
+## Router objects
 
 Lets say we want to route requests to different pools of memcached instances
 based on part of the key in the request: for this we use router objects.
@@ -738,15 +756,15 @@ response objects:
 
 ---
 
-### Pluggable key hashing
+## Pluggable key hashing
 
 ---
 
-### Pluggable key distribution
+## Pluggable key distribution
 
 ---
 
-## Architecture
+# Architecture
 
 ```
 +-----------------+
@@ -787,7 +805,7 @@ Future versions should allow multiple backend threads, with worker threads dedic
 
 ---
 
-### Request Processing
+## Request Processing
 
 - BG thread
 - WIO
@@ -833,7 +851,7 @@ Basically:
 
 ---
 
-### Request flow
+# Request flow
 
 ```mermaid
 flowchart TD
@@ -860,9 +878,9 @@ Almost all of the actual processing is done outside of Lua, with Lua used to pri
 
 ---
 
-## FAQ
+# FAQ
 
-#### Why Lua?
+## Why Lua?
 
 I thought ya'll could use a break from YAML :) We use Lua and its
 extensibility like glue: nearly everyone has different methods of managing
@@ -882,7 +900,7 @@ time) ensure all large memory allocations are handled outside of Lua. The rest
 of the tiny allocations, if any, are tied to a coroutine and released
 immediately after the (typically under a millisecond) request/response.
 
-#### Why not LuaJIT?
+## Why not LuaJIT?
 
 For half the answer to this, please see [Why lua?](#why-lua) - for loading
 configuration the performance difference isn't going to matter much. For route
@@ -892,7 +910,7 @@ as development continues.
 When development started LuaJIT had a much more rocky status. Also Lua 5.4 has
 a good number of language and performance improvements on its own.
 
-#### Why not use a mesh router?
+## Why not use a mesh router?
 
 Memcached's proxy is not intended to replace a mesh router; its scope is much
 smaller and more performance focused. A mesh router may be highly confgurable,
@@ -905,7 +923,7 @@ want to speed up access to data storage from an application implemented as an
 endpoint on a mesh router, a caching service is what sits behind that
 endpoint but before its actual data storage.
 
-#### What happens to in-flight requests on config reload?
+## What happens to in-flight requests on config reload?
 
 When the configuration is reloaded, `mcp_config_routes` gets called again.
 During this process routes are assembled into functions and `mcp.attach()` is
