@@ -43,6 +43,14 @@ Requires memcached version 1.6.23 or newer. If you run into trouble, you can
 try the [next branch](https://github.com/memcached/memcached/tree/next) in
 case a fix has already been found.
 
+You can use Docker to try the latest code:
+```sh
+# this image expects a "config.lua" to be in the directory
+# you will need to start backend memcached's on your own!
+docker run -v /path/to/config/directory:/config:ro --publish 11211:11211 \
+    dormando/memcached:next-proxy
+```
+
 A configuration flag is necessary to enable the feature:
 ```sh
 ./configure --enable-proxy
