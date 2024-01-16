@@ -488,30 +488,6 @@ Since the configuration code doesn't have to manage this cache, it can simply
 describe objects any way it wants and the proxy will handle updating them when
 they change.
 
-### Backend object lifecycle
-
-TODO: move this to below section. it's too much detail for here.
-
-The below API only creates a description of a backend internally. Actual
-backend objects are created when `mcp.pool()` is called. This allows us to
-track the lifecycle of backends with the lifecycle of pools.
-
-IE: If pool A is created with backends 1 and 2, those backends are guaranteed
-to live as long as pool A lives. If pools A and B share the same backends,
-reference counting is used on the backends. Both pools A and B would need to
-be de-allocated before backends 1 and 2 are removed.
-
-This is partly done for performance reasons: since we don't have to change the
-reference count or lock backends 1 and 2 when requests are being executed.
-Basically:
-
-- A backend can only be queried if a pool object still exists.
-- Pool objects _cannot be deallocated_ anywhere when a request is being
-  handled.
-- Pools use a higher level memory management.
-- Thus we can use everything without reference counting or locking at _request
-  time_.
-
 ### Backend API
 
 Allowable from `mcp_config_pools`
@@ -645,6 +621,8 @@ mcp.pool({backend1, backend2, etc}, {
 ---
 
 ### General API documentation
+
+Allowable from `mcp_config_pools` function:
 
 - `mcp.add_stat(number, label)`: Creates a fast custom counter, which are
   viewable via the `stats proxy` command. Use a unique constant number for the
@@ -816,19 +794,42 @@ Future versions should allow multiple backend threads, with worker threads dedic
 
 ---
 
-### Client and backend request batching
+## Client and backend request batching
 
 ---
 
-### Backend connection failure detection
+## Backend connection failure detection
 
 ---
 
-### Configuration reload
+## Configuration reload
 
 ---
 
-### Backend and Pool object management
+## Backend and Pool object management
+
+### Backend object lifecycle
+
+The below API only creates a description of a backend internally. Actual
+backend objects are created when `mcp.pool()` is called. This allows us to
+track the lifecycle of backends with the lifecycle of pools.
+
+IE: If pool A is created with backends 1 and 2, those backends are guaranteed
+to live as long as pool A lives. If pools A and B share the same backends,
+reference counting is used on the backends. Both pools A and B would need to
+be de-allocated before backends 1 and 2 are removed.
+
+This is partly done for performance reasons: since we don't have to change the
+reference count or lock backends 1 and 2 when requests are being executed.
+Basically:
+
+- A backend can only be queried if a pool object still exists.
+- Pool objects _cannot be deallocated_ anywhere when a request is being
+  handled.
+- Pools use a higher level memory management.
+- Thus we can use everything without reference counting or locking at _request
+  time_.
+
 
 ---
 
