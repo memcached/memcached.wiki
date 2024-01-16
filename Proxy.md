@@ -124,9 +124,11 @@ Roadmapped features:
 
 ### Example sections and discussion.
 
+TODO
+
 ---
 
-## Configuration API
+# Configuration API
 
 To load the configuration, a dedicated thread first compiles the Lua code. It then calls the function `mcp_config_pools`, which loads all backends, collects them into pools, and returns a Lua table holding all of the final pool objects. Next, for each worker thread, they each execute `mcp_config_routes`. This function is expected to set up route handling (code that matches requests to a pool), and sets the command hooks that memcached will call (ie; hooks on get, set, and so on).
 
@@ -450,35 +452,115 @@ mcp.attach(mcp.CMD_ANY_STORAGE, r)
 
 ---
 
+## Backend Objects
+
+### What is a Backend
+
+A backend object describes a single memcached server that you want the proxy
+to talk to. Collections of backend objects are assembled into Pools.
+
+Backends _cannot be directly used_ in route handlers. They _must_ be wrapped in
+a pool first.
+
+### Why are backends separate from pools?
+
+We allow the same backend object to be referred in multiple pool objects. This
+can be useful in scenarios like adjusting the size of a pool over time. This
+usually requires temporarily creating two pools: if expanding, one with an
+extra backend, then the other with the original set. Since we can share
+backend objects between the two, we avoid creating excess TCP connections.
+
+This also allows us to customize some options on a per-object basis. Though
+whether or not this ability is exposed to the user will depend on their route
+library.
+
+### The backend object cache
+
+Backends are stored indexed by their label. When you attempt to
+create a backend the proxy will check if it already has an object with that
+label. If it does, it will check the arguments supplied and replace the object
+if something has changed (ie; ip address, port, timeout settings, etc).
+
+This has both a large speedup on reloading configurations and avoids having
+a configuration reload double all TCP connections by creating all new objects.
+
+Since the configuration code doesn't have to manage this cache, it can simply
+describe objects any way it wants and the proxy will handle updating them when
+they change.
+
+### Backend API
+
+Allowable from `mcp_config_pools`
+
+Short form backend creation
+```lua
+-- create a backend object from a short description
+mcp.backend(label, host|ip, port)
+
+-- label: uniquely identify this backend object so it may be reused
+-- host|ip: is the hostname or IP address of the server, though IP addresses are
+-- strongly recommended as of this writing since DNS lookups can cause
+-- performance issues.
+-- port: is the service port the server is listening on.
+
+-- The `label` of a backend gives it a unique cache id. If a backend has the
+same label and options during reload, the underlying connections are reused.
+```
+
+Long form backend creation. This allows overriding some global settings on a
+per-backend basis.
+```lua
+mcp.backend({
+    -- uniquely identify this backend object so it may be reused
+    label = "string",
+
+    -- the hostname or IP address of the server, though IP addresses are
+    -- strongly recommended as of this writing since DNS lookups can cause
+    host = "string",
+
+    -- the service port the server is listening on.
+    port = number,
+
+    -- the number of TCP connections to use for this object. The proxy will
+    -- attempt to spread requests across multiple sockets. Useful if you have
+    -- a lot of large items.
+    -- This can create 'count' connections *per worker thread*, so be careful.
+    -- Do not set to a large number! 1 is the default, 2 is probably enough.
+    connections = count,
+
+    -- If true, any attempt to access this backend will result in immediate
+    -- failure (`SERVER_ERROR backend failure`)
+    down = true|false,
+
+    -- These next options override global settings, see below for detail.
+    -- mcp.tcp_keepalive
+    tcpkeepalive = true|false,
+    -- mcp.backend_failure_limit
+    failurelimit = count,
+    -- mcp.backend_connect_timeout
+    connecttimeout = seconds,
+    -- mcp.backend_retry_waittime
+    retrywaittime = seconds,
+    -- mcp.backend_read_timeout
+    readtimeout = seconds,
+    -- mcp.backend_flap_time
+    flaptime = seconds,
+    -- mcp.backend_backoff_flap_ramp
+    flapbackofframp = seconds,
+    -- mcp.backend_backoff_flap_max
+    flapbackoffmax,
+})
+```
+
+---
+
+### Pool Objects
+
+---
+
 ### General API documentation
 
 Allowable from `mcp_config_pools` function:
-
-- `mcp.backend(label, hostname|ip, port)`: Creates a backend object. Does
-  nothing on its own, must be added to an array and passed to `mcp.pool`. The
-`label` argument is to help the proxy uniquely identify a backend object.
-`name` is the hostname or IP address of the server, though IP addresses are
-strongly recommended as of this writing since DNS lookups can cause
-performance issues. `port` is the service port the server is listening on.
-  The `label` of a backend gives it a unique cache id. If a backend has the
-same label and options during reload, the underlying connections are reused.
-
-- `mcp.backend({ key = "string", key = true, key = 5 })`: An expanded form of describing a backend object. This form allows overriding global settings on a per-backend basis. The
-following options are accepted:
-  - `label (string)`: Same as the label noted above.
-  - `host (string)`: Same as the hostname|ip argument noted above.
-  - `port (number)`: Same as above.
-  - `tcpkeepalive (boolean)`: Overrides the global `mcp.tcp_keepalive`
-  - `failurelimit (count)`: Overrides global `mcp.backend_failure_limit`
-  - `connecttimeout (seconds)`: Overrides global `mcp.backend_connect_timeout`
-  - `retrywaittime (seconds)`: Overrides global `mcp.backend_retry_waittime`
-  - `readtimeout (seconds)`: Overrides global `mcp.backend_read_timeout`
-  - `flaptime (seconds)`: Overrides global `mcp.backend_flap_time`
-  - `flapbackofframp (seconds)`: Overrides global `mcp.backend_backoff_flap_ramp`
-  - `flapbackoffmax (seconds)`: Overrides global `mcp.backend_backoff_flap_max`
-  - `connections (count)`: Number of underlying tcp sockets to use.
-  - `down (boolean)`: If true, any attempt to access this backend will result
-    in immediate failure (`SERVER_ERROR backend failure`)
 
 - `mcp.pool(backend_list, options_table)`: Creates a pool object out of a list
   of backend objects, configured by an options table. The following options are
