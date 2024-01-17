@@ -826,15 +826,15 @@ each backend server.
 flowchart TD         
     subgraph worker2
     direction LR                                                                                                                         
-    Worker{Worker thread} --> Backend1[Backend server]                                                                                                        
-    Worker --> Backend2[Backend server]                                                                                                                       
-    Worker --> Backend3[Backend server]
+    Worker{Worker thread} <--> Backend1[Backend server]
+    Worker <--> Backend2[Backend server]
+    Worker <--> Backend3[Backend server]
     end
     subgraph worker1
     direction LR
-    Worker2{Worker thread} --> Backend11[Backend server]                                                                                                        
-    Worker2 --> Backend12[Backend server]                                                                                                                       
-    Worker2 --> Backend13[Backend server]
+    Worker2{Worker thread} <--> Backend11[Backend server]
+    Worker2 <--> Backend12[Backend server]
+    Worker2 <--> Backend13[Backend server]
     end
 ```
 
@@ -847,11 +847,11 @@ handles the networking and protocol parsing on response data.
 
 ```mermaid
 flowchart LR
-    Worker1[Worker thread] --> IO{IO thread}
-    Worker2[Worker thread] --> IO
-    IO --> Backend1[Backend server]
-    IO --> Backend2[Backend server]
-    IO --> Backend3[Backend server]
+    Worker1[Worker thread] <--> IO{IO thread}
+    Worker2[Worker thread] <--> IO
+    IO <--> Backend1[Backend server]
+    IO <--> Backend2[Backend server]
+    IO <--> Backend3[Backend server]
 ```
 
 ## Configuration load and reload
