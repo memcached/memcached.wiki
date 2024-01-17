@@ -824,13 +824,13 @@ each backend server.
 
 ```mermaid
 flowchart TD         
-    subgraph one
+    subgraph worker2
     direction LR                                                                                                                         
     Worker{Worker thread} --> Backend1[Backend server]                                                                                                        
     Worker --> Backend2[Backend server]                                                                                                                       
     Worker --> Backend3[Backend server]
     end
-    subgraph two
+    subgraph worker1
     direction LR
     Worker2{Worker thread} --> Backend11[Backend server]                                                                                                        
     Worker2 --> Backend12[Backend server]                                                                                                                       
@@ -857,6 +857,21 @@ flowchart LR
 ## Configuration load and reload
 
 A separate Lua configuration thread processes the config file, executes `mcp_config_pools` and creates all of the backend and pool objects. It then copies the configuration to each worker VM. The worker VM's each execute `mcp_config_routes` on load; it is important to keep this function lightweight.
+
+The configuration thread has its own dedicated Lua VM. It shares data to the
+worker VM's by doing a specialized cross-VM data copy of the results returned
+from `mcp_config_pools()`
+
+The load process runs against one worker thread at a time. First, because the
+configuration thread has to copy some data into each worker, and second to
+minimize the latency impact of reload.
+
+```mermaid
+flowchart LR
+    Config{Configuration thread} -->|first| Worker1[Worker thread]
+    Config -->|second| Worker2[Worker thread]
+    Config -->|third| Worker3[Worker thread]
+```
 
 ---
 
