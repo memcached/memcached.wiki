@@ -269,14 +269,40 @@ Function generator API
 ```lua
 -- creates a new factory object. pass this object as the function argument
 -- to mcp.attach() or rctx:new_handle.
-fgen = mcp.funcgen_new({ f = generator, arg = a })
+fgen = mcp.funcgen_new()
 
 -- references a pool or funcgen into this funcgen and returns a handle. This
 -- handle is later used during request processing to enqueue requests.
 handle = fgen:new_handle(pool||funcgen)
+
+-- this marks the funcgen generator as ready to run, and passes in a few more
+-- more arguments.
+fgen:ready({
+    -- this is the function factory that we will use. see below for detail
+    f = route_handler,
+    -- an arbitrary argument (bool/string/num/table) to pass to route_handler
+    a = argument,
+    -- a name for this function generator, for 'stats proxyfuncs' output
+    n = string,
+})
+
+-- 'route_handler' is called _once_ per request slot that is generated. If
+-- there are many parallel in-flight requests this can be called many times.
+-- The output function is cached and reused until the configuration is
+-- reloaded.
+-- 'route_handler' has a prototype of:
+function route_handler(rctx, arg)
+    -- 'rctx' is a new request context object that was just created.
+    -- 'arg' is the argument passed in 'a' above via fgen:ready()
+    -- this must return a new function with the following prototype. It is
+    -- then called to serve individual requests repeatedly.
+    return function(r)
+        -- code
+    end
+end
 ```
 
-Request generator API. These API calls are available from the function that is
+Request factory API. These API calls are available from the function that is
 generating the function to ultimately serve requests.
 ```lua
 -- execute this function callback when this handle has been executed.
