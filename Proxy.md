@@ -1,3 +1,47 @@
+## Contents
+
+- [Memcached Builtin Proxy](#memcached-builtin-proxy)
+    - [What is it?](#what-is-it)
+    - [Quick Start](#quick-start)
+    - [Status](#status)
+    - [Protocol Commands](#protocol-commands)
+    - [Features](#features)
+        - [Example sections and discussion.](#example-sections-and-discussion)
+- [Configuration API](#configuration-api)
+    - [Function generators and request contexts](#function-generators-and-request-contexts)
+    - [Request context API and backend requests](#request-context-api-and-backend-requests)
+        - [When requests dispatch to backends](#when-requests-dispatch-to-backends)
+        - [Where is the results table?](#where-is-the-results-table)
+    - [Router objects](#router-objects)
+    - [Backend Objects](#backend-objects)
+        - [What is a Backend](#what-is-a-backend)
+        - [Why are backends separate from pools?](#why-are-backends-separate-from-pools)
+        - [The backend object cache](#the-backend-object-cache)
+        - [Backend API](#backend-api)
+    - [Pool Objects](#pool-objects)
+        - [What is a pool](#what-is-a-pool)
+        - [Pool API](#pool-api)
+        - [Pluggable key hashing](#pluggable-key-hashing)
+        - [Pluggable key distribution](#pluggable-key-distribution)
+    - [General API documentation](#general-api-documentation)
+- [Architecture](#architecture)
+    - [Client connections and workers](#client-connections-and-workers)
+    - [Backend requests and connections](#backend-requests-and-connections)
+    - [Configuration load and reload](#configuration-load-and-reload)
+    - [Client and backend request batching](#client-and-backend-request-batching)
+    - [Backend connection failure detection](#backend-connection-failure-detection)
+    - [Configuration reload](#configuration-reload)
+    - [Backend and Pool object management](#backend-and-pool-object-management)
+        - [Backend object lifecycle](#backend-object-lifecycle)
+- [Request flow](#request-flow)
+- [FAQ](#faq)
+    - [Why Lua?](#why-lua)
+    - [Why not LuaJIT?](#why-not-luajit)
+    - [Why not use a mesh router?](#why-not-use-a-mesh-router)
+    - [What happens to in-flight requests on config reload?](#what-happens-to-inflight-requests-on-config-reload)
+
+<!-- end toc 3 -->
+
 # Memcached Builtin Proxy
 
 ## What is it?
