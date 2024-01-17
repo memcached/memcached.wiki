@@ -823,10 +823,19 @@ false` in pool settings). Each worker thread has a dedicated TCP connection to
 each backend server.
 
 ```mermaid
-flowchart LR
-    Worker{Worker thread} --> Backend1[Backend server]
-    Worker --> Backend2[Backend server]
+flowchart TD         
+    subgraph one
+    direction LR                                                                                                                         
+    Worker{Worker thread} --> Backend1[Backend server]                                                                                                        
+    Worker --> Backend2[Backend server]                                                                                                                       
     Worker --> Backend3[Backend server]
+    end
+    subgraph two
+    direction LR
+    Worker2{Worker thread} --> Backend11[Backend server]                                                                                                        
+    Worker2 --> Backend12[Backend server]                                                                                                                       
+    Worker2 --> Backend13[Backend server]
+    end
 ```
 
 Or, if `iothread = true`, workers will submit requests to a dedicated IO
