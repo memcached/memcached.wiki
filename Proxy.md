@@ -664,7 +664,15 @@ mcp.pool({backend1, backend2, etc}, {
 
 ---
 
-### General API documentation
+### Pluggable key hashing
+
+---
+
+### Pluggable key distribution
+
+---
+
+## General API documentation
 
 Allowable from `mcp_config_pools` function:
 
@@ -782,59 +790,64 @@ response objects:
 
 ---
 
-## Pluggable key hashing
-
----
-
-## Pluggable key distribution
-
----
-
 # Architecture
 
-```
-+-----------------+
-|Client Connection|
-+--------+--------+
-         |
-         |
-  +------v--------+
-  |               |
-  | Accept Thread |
-  |               |
-  +---+-----------+---+---------------+
-      |               |               |
-      |               |               |
-      |               |               |
-   +--v---------+  +--v---------+  +--v---------+
-   | Worker     |  | Worker     |  | Worker     |
- +->            |  |            |  |            |
- | | Proxy Lua  |  | Proxy Lua  |  | Proxy Lua  |
- | +------------+  +-----------++  +------+-----+
- |                             |          |
- |                             |          |
- |                             |          |
-++-----------------------+    +v----------v--+
-|Lua Configuration Thread|    |Backend Thread|
-+------------------------+    +--------------+
-```
+## Client connections and workers
 
-TODO: replace with list of high level components.
+Client connections to the proxy are handled exactly the same as a normal
+memcached. A dedicated thread listens for new sockets, and distributes client
+connections to each worker thread in a round robin.
 
-Above is a partial architecture of threads in a memcached daemon. The accept and worker threads are the same as a normal instance. When the proxy is enabled, each worker thread gets a dedicated Lua VM for processing route handlers.
+Each worker gets a dedicated Lua VM: Lua data cannot be directly shared between
+worker threads.
 
-A separate Lua configuration thread processes the config file, executes `mcp_config_pools` and creates all of the backend and pool objects. It then copies the configuration to each worker VM. The worker VM's each execute `mcp_config_routes` on load; it is important to keep this function light, though this limitation will be removed in future versions.
+There are no dedicated "proxy" worker threads. A worker thread may handle
+cache responses or proxy requests. Lua for request handling is _only executed
+in a worker thread_.
 
-As requests are generated from the proxy for backend servers, they are handed off to a dedicated thread which owns the backend TCP sockets. This thread batches requests, executes them, and ships back the responses. There is no Lua VM or any Lua executed on this backend thread. Each backend has a single TCP connection managed by this thread.
-
-Future versions should allow multiple backend threads, with worker threads dedicated to each one. There will also be a mode where each worker thread will manage backend connections itself. In this case there will be as many backend sockets as there are worker threads.
-
+```mermaid
 ---
+title: Client socket handling
+---
+flowchart LR
+    Client[Client connection] --> Accept{Listen/Accept thread}
+    Accept -->|round robin| Worker1[Worker thread]
+    Accept -->|round robin| Worker2[Worker thread]
+    Accept -->|round robin| Worker3[Worker thread]
+```
 
-## Request Processing
+## Backend requests and connections
 
-- BG thread
-- WIO
+Backend requests may either come directly from a worker thread (if `iothread =
+false` in pool settings). Each worker thread has a dedicated TCP connection to
+each backend server.
+
+```mermaid
+flowchart LR
+    Worker{Worker thread} --> Backend1[Backend server]
+    Worker --> Backend2[Backend server]
+    Worker --> Backend3[Backend server]
+```
+
+Or, if `iothread = true`, workers will submit requests to a dedicated IO
+thread, which will batch up requests to the same backend if possible. In this
+mode we will use fewer total TCP sockets.
+
+This IO thread does not contain any Lua processing, it is pure C and only
+handles the networking and protocol parsing on response data.
+
+```mermaid
+flowchart LR
+    Worker1[Worker thread] --> IO{IO thread}
+    Worker2[Worker thread] --> IO
+    IO --> Backend1[Backend server]
+    IO --> Backend2[Backend server]
+    IO --> Backend3[Backend server]
+```
+
+## Configuration load and reload
+
+A separate Lua configuration thread processes the config file, executes `mcp_config_pools` and creates all of the backend and pool objects. It then copies the configuration to each worker VM. The worker VM's each execute `mcp_config_routes` on load; it is important to keep this function lightweight.
 
 ---
 
@@ -873,7 +886,6 @@ Basically:
 - Pools use a higher level memory management.
 - Thus we can use everything without reference counting or locking at _request
   time_.
-
 
 ---
 
