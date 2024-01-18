@@ -926,7 +926,20 @@ backends are roughly the same speed: memcached does not typically do
 processing before returning results, so all requests take the same amount of
 time. In most cases performance is acceptable.
 
-TODO: chart.
+```mermaid
+sequenceDiagram
+    Participant Client
+    Participant Proxy Worker
+    Participant Backend
+    Client->>Proxy Worker: 3x GET key\r\n
+    Note right of Proxy Worker: Process incoming requests
+    Note right of Proxy Worker: Queue backend requests
+    Proxy Worker->>Backend: 3x GET etc\r\n
+    Note right of Proxy Worker: Send all GETs to backends
+    Backend->>Proxy Worker: 3x VALUE etc\r\n
+    Note right of Proxy Worker: Ready to respond to Client
+    Proxy Worker->>Client: 3x VALUE etc\r\n
+```
 
 ### Batching backend requests
 
