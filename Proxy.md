@@ -674,6 +674,105 @@ mcp.pool({backend1, backend2, etc}, {
 
 ---
 
+## Programming caveats
+
+### Global values and config reloads
+
+When we create route handlers we aim to put all of the context/data that they
+use in the _environment of the function_. When configuration reloads happen,
+all of the code can change. Pre-existing requests might be waiting for a
+backend response, and we don't want their code to change out from under them.
+
+So long as all data is in the _environment of the function_ then reloads
+cannot break in-flight requests. However if you rely on globals and those
+globals may change during a reload, you can get into trouble.
+
+Example:
+```lua
+function generator(rctx, arg)
+    -- good: retrieve a toggle from a passed in argument
+    local toggle = arg.toggle
+
+    -- okay: retrieve a toggle from a global during function generation
+    local toggle = GLOBAL_TOGGLE_BOOLEAN
+
+    local handle = etc
+
+    return function(r)
+        if toggle then
+            -- some specific prep work
+        else
+            -- different prep work
+        end
+
+        local res = rctx:enqueue_and_wait(r, handle)
+
+        if toggle then
+            -- if a reload happened between the first toggle check and this
+            -- one, and instead of 'toggle' we directly referenced
+            -- GLOBAL_TOGGLE_BOOLEAN, we could make a mistake.
+        else
+            -- as above
+        end
+    end
+end
+```
+
+This goes the same for something like a lookup map. In lua, tables and objects
+are passed around by reference. This means if we are generating a lookup table
+at load time, and passing it into a function, it is perfectly safe to use.
+
+Example:
+```lua
+function mcp_config_routes(c)
+    -- skip: various prep work.
+
+    -- this makes a new top level lookup table.
+    local lookup = { one = 1, two = 2, three = 3 }
+    -- which we then pass into a function generator
+    fgen:ready({ f = generator, a = lookup })
+    -- the next time a reload happens, it doesn't matter if `lookup` changes,
+    -- because since we make lookup within mcp_config_routes(), it will be
+    -- unique on every load
+end
+```
+
+Another example:
+```lua
+-- lookup is now a global variable
+lookup = { one = 1, two = 2, three = 3 }
+
+function mcp_config_routes(c)
+    -- skip: various prep work.
+
+    -- This is still okay, since 'lookup' is being overwritten by a new table
+    -- during reload, and here we are passing a reference to that table.
+    fgen:ready({ f = generator, a = lookup })
+end
+```
+
+Bad example:
+```lua
+-- lookup is a global table
+lookup = { one = 1, two = 2, three = 3 }
+
+function mcp_config_routes(c)
+    -- not passing the reference in.
+    fgen:ready({ f = generator })
+end
+
+function generator(rctx)
+    return function(r)
+        -- could break, since we are now directly referencing the global
+        -- table, which can change. many times this won't matter, but a best
+        -- practice is to always pass referenecs down when needed.
+        local foo = lookup[input]
+    end
+end
+```
+
+--
+
 ## General API documentation
 
 Allowable from `mcp_config_pools` function:
