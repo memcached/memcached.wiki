@@ -1,3 +1,20 @@
+## Contents
+
+- [Memcached Proxy Architecture and Workflows](#memcached-proxy-architecture-and-workflows)
+    - [Client connections and workers](#client-connections-and-workers)
+    - [Backend requests and connections](#backend-requests-and-connections)
+    - [Configuration load and reload](#configuration-load-and-reload)
+    - [Client and backend request batching](#client-and-backend-request-batching)
+        - [Batching client requests](#batching-client-requests)
+        - [Batching backend requests](#batching-backend-requests)
+    - [Backend connection failure detection](#backend-connection-failure-detection)
+    - [Configuration reload](#configuration-reload)
+    - [Backend and Pool object management](#backend-and-pool-object-management)
+        - [Backend object lifecycle](#backend-object-lifecycle)
+- [Request flow](#request-flow)
+
+<!-- end toc 3 -->
+
 # Memcached Proxy Architecture and Workflows
 
 ## Client connections and workers
