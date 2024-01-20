@@ -722,6 +722,13 @@ mcp.backend_flap_backoff_ramp(seconds)
 -- Ensures servers with ephemeral issues are occasionally brought back in a
 -- reasonable timeframe.
 mcp.backend_flap_backoff_max(seconds)
+
+-- Whether or not a backend is hanndled by worker threads or a dedicated IO
+-- thread, by default.
+-- disabled by default, which provides better scalability at the cost of more
+-- TCP connections and less batching of backend syscalls.
+-- This can be overridden in pool settings.
+mcp.backend_use_iothread(false)
 ```
 
 Allowable from `mcp_config_routes` function:
