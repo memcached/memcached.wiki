@@ -135,9 +135,10 @@ Roadmapped features:
 
 ---
 
-### Example sections and discussion.
+# Example sections and discussion.
 
-TODO
+See [[this document on example architectures|ProxyExamples]] for examples on
+different methods of deploying the proxy.
 
 ---
 
