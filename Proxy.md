@@ -6,7 +6,7 @@
     - [Status](#status)
     - [Protocol Commands](#protocol-commands)
     - [Features](#features)
-        - [Example sections and discussion.](#example-sections-and-discussion)
+- [Examples and use cases](#examples-and-use-cases)
 - [Architecture and Workflows](#architecture-and-workflows)
 - [Configuration API](#configuration-api)
     - [Function generators and request contexts](#function-generators-and-request-contexts)
@@ -135,10 +135,10 @@ Roadmapped features:
 
 ---
 
-# Example sections and discussion.
+# Examples and use cases
 
-See [[this document on example architectures|ProxyExamples]] for examples on
-different methods of deploying the proxy.
+See [[this document on example architectures|ProxyExamples]] for
+different methods of deploying and using the proxy.
 
 ---
 
