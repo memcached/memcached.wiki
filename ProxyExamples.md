@@ -224,9 +224,34 @@ end
 
 ### Cache Layering Architecture
 
+A layered cache is an architecture where a pre-existing pool of memcached
+servers is replaced by proxy nodes. A standard client is used, which hashes
+keys and distributes them across proxy nodes. The nodes themselves then may
+execute extra work.
+
+This extra work could be copying `set` commands to remote pools, fetching from
+remote pools on a miss, or fetching from remote pools for specific namespaces.
+This makes sense if you want to store long tail cold data on cheaper servers,
+or if you have some key namespaces which have a long tail of data, but not a
+high request rate.
+
+It can also be a good gateway into deploying the proxy into an existing
+memcached pool.
+
 ### Cache Layering Pros
 
+- If you already have memcached deployed but want to add redundancy,
+  expansion, or so on.
+
+- Keep your most commonly used cache data in the top layer for good
+  performance.
+
 ### Cache Layering Cons
+
+- Needs more complex application clients.
+
+- Configuration of pools needs to be managed in two places (application
+  clients, memcached proxies)
 
 ---
 
