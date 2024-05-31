@@ -30,8 +30,8 @@ will prioritize further work if folks are interested in using it.
   * proxy: add counters for VM memory and GC runs
 
 Under `stats proxy`:
-- `vm_gc_runs`: increased each time a lua VM GC runs in any worker thread
-- `vm_memory_kb`: mostly current total memory usage of worker lua VM's in
+`vm_gc_runs`: increased each time a lua VM GC runs in any worker thread
+`vm_memory_kb`: mostly current total memory usage of worker lua VM's in
   kilobytes.
 
 
