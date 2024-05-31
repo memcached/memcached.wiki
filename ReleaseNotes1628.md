@@ -34,6 +34,7 @@ Under `stats proxy`:
 - `vm_memory_kb`: mostly current total memory usage of worker lua VM's in
   kilobytes.
 
+
   * proxy: backend TLS support [EXPERIMENTAL]
   * proxy: support to-be-closed for result objects
   * proxy: `res:close()`
