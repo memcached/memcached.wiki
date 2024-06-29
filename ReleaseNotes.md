@@ -1,4 +1,5 @@
 ### Releases
+ * [[ReleaseNotes1629]] 1.6.29 (2024-6-28)
  * [[ReleaseNotes1628]] 1.6.28 (2024-5-31)
  * [[ReleaseNotes1627]] 1.6.27 (2024-5-5)
  * [[ReleaseNotes1626]] 1.6.26 (2024-3-27)
