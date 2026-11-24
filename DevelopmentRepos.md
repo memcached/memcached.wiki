@@ -24,6 +24,8 @@ we may close your request.
   do not want to read extremely long automated messages.
 - We greatly prefer you submit an issue with a short description of the
   problem rather than pull requests with generated code.
+- If you do send generated code, please disclose that you have used AI and
+  details of the model and model release.
 - Do not generate fully automated issues or pull requests, review before
   submission.
 - If we respond to an issue or pull request we expect to talk to a human. **Do
