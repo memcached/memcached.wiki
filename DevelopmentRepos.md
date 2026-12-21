@@ -13,27 +13,45 @@ we may close your request.
 ## Generative AI Policy
 
 - Memcached is largely hand written code. In order to support it, for both the
-  community and paid customers, we must understand it. The copyright on
-  the code must be clear. That said, some trivial changes are unavoidable,
-  especially if submitted from outside contributors.
+  community and paid customers, we must understand it.
+- That said, some trivial changes are unavoidable:
+  - Changes roughly 10 lines or less with no other obvious implementation, or
+    no alternative which is _less complex_.
+  - Documentation notes or bugs best explained by showing why the existing
+    line of code is broken.
 
 ### For contributors using AI
 
 - Lead with the problem, be concise. We do not need detailed breakdowns of how
   the code works; provide a one or two sentence description of the problem. We
   do not want to read extremely long automated messages.
-- We greatly prefer you submit an issue with a short description of the
-  problem rather than pull requests with generated code.
+  - For example: AI will start with walking directions to a remote
+    destination. What we are looking for is _a reason to go there in the first
+    place_
+- You may submit only issues with a short description of the
+  problem and _no nontrivial code_. PR's are only for maintainers and allowed
+  individuals.
 - If you do send generated code, please disclose that you have used AI and
   details of the model and model release.
 - Do not generate fully automated issues or pull requests, review before
   submission.
+- Do not submit drive-by comments with AI analysis on open issues or PR's; it
+  is not useful to the maintainers.
 - If we respond to an issue or pull request we expect to talk to a human. **Do
   not proxy between us and an AI**
 - Touching up language is fine, but so is posting in your native language; if
-  one of us has to use a translater, it is better for the maintainers to have
+  one of us has to use a translator, it is better for the maintainers to have
   the opportunity to try multiple sources of translation. AI translation means
   we lose the original text and any context with it.
+
+### Triviality of bugs
+
+While we appreciate a nice clean bug-free codebase, AI is able to find bugs
+with an unhinged level of pedantry. If a bug is extremely unlikely to be hit
+in reality, we will not spend time on fixing it. For example, if a start
+argument is given a value that would never work at all, but it crashes instead
+of throws an error, we are going to leave that alone. It may get fixed as we
+work on the code natrually.
 
 ## AI Policy reasoning
 
@@ -46,14 +64,14 @@ code that the outside contributor might not. We do, however, prefer to hand
 write the code in this repository. It is important that the code stay concise
 and well understood.
 
-Code review and issue discussions used to serve two main functions:
+Code review and issue discussions used to serve a few main functions:
 
 1. A method for the maintainers of this project to learn the needs of the
    community; both immediate problems and their use cases to help align for
    future needs.
 
 2. A community education effort; code review raises the abilities of both the
-   maintainer and the contributor. With AI neither of these things happen.
+   maintainer and the contributor.
 
 None of these things typically happen with AI contributions, with the vast
 majority of submissions coming from non-users or non-humans entirely. We
@@ -66,5 +84,5 @@ code, or is otherwise release quality.
 
 The `next` tree is the integration branch for the next proposed release. As
 PR's are tested/reviewed they are committed into this branch. If you are doing
-feature work, please fork from and issue PR's against `next` if possible.
+work, please fork from `next`.
 
