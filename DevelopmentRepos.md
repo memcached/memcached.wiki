@@ -44,6 +44,16 @@ we may close your request.
   the opportunity to try multiple sources of translation. AI translation means
   we lose the original text and any context with it.
 
+### Security bugs
+
+Security bugs should be filed directly to github issues. Our view is if one AI
+can find it they all can, so there is no point in keeping them secret any
+longer. Memcached is not designed to be exposed directly to the internet.
+EXCEPT FOR REMOTE CODE EXECUTION FAULTS (RCE). If an RCE is found, _and
+proven_, please contact the maintainers privately. Unfounded RCE's, OOMs,
+segfaults, hangs, crashes, infinite loops, etc, that are not likely to be hit
+by a real user will be deprioritized or closed.
+
 ### Triviality of bugs
 
 While we appreciate a nice clean bug-free codebase, AI is able to find bugs
